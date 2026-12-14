@@ -652,7 +652,7 @@ const PM={steel:std({color:0xa3a8ad,metalness:1,roughness:.3}),dsteel:std({color
  chute:std({color:0xe8642a,roughness:.85,side:THREE.DoubleSide}),lens:std({color:0xdfe6ea,metalness:.2,roughness:.05}),lampOn:std({color:0xffffff,emissive:0xfff0d6,emissiveIntensity:5}),
  screen:std({color:0x000000,emissive:0xffffff,emissiveMap:scrT,emissiveIntensity:1.4}),led:std({color:0x000000,emissive:0x34ff7a,emissiveIntensity:3})};
 const PAINTS=[0xe8e8e3,0xb3121b,0x1c4fa0,0xe8a615,0x2f7d3a,0x1b1c1f,0xdd5a1c,0x9aa0a6],PAINTN=['White','Red','Blue','Yellow','Green','Black','Orange','Silver'];
-const paintM=PAINTS.map(c=>phys({color:c,metalness:.3,roughness:.36,clearcoat:1,clearcoatRoughness:.06}));
+const paintM=PAINTS.map(c=>phys({color:c,metalness:.3,roughness:.36,clearcoat:1,clearcoatRoughness:.06})),skinM=PAINTS.map(c=>phys({color:c,metalness:.35,roughness:.3,clearcoat:1,clearcoatRoughness:.04}));
 function hNormal(N,hf,k){const c=cv(N,N),x=c.getContext('2d'),im=x.createImageData(N,N),H=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++)H[j*N+i]=hf(i,j);
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const dx=(H[j*N+(i+1)%N]-H[j*N+(i+N-1)%N])*k,dy=(H[((j+1)%N)*N+i]-H[((j+N-1)%N)*N+i])*k,l=Math.hypot(dx,dy,1),o=(j*N+i)*4;im.data[o]=(-dx/l*.5+.5)*255;im.data[o+1]=(dy/l*.5+.5)*255;im.data[o+2]=(1/l*.5+.5)*255;im.data[o+3]=255;}
  x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;}
@@ -663,7 +663,7 @@ const panelN=hNormal(256,(i,j)=>{const si=Math.min(i,255-i),sj=Math.min(j,255-j)
 const brushN=hNormal(256,(i,j)=>(vn(i>>4,j,3)-.5)*.6+(vn(i>>1,j>>1,5)-.5)*.1,1.2);
 for(const m of paintM){m.normalMap=panelN;m.normalScale.set(.55,.55);m.normalMap.repeat.set(2,2);}
 for(const k of['steel','dsteel','alu']){PM[k].normalMap=brushN;PM[k].normalScale.set(.35,.35);}
-const allPM=[...Object.values(PM),...paintM];allPM.forEach(m=>m.envMapIntensity=0.75);
+const allPM=[...Object.values(PM),...paintM,...skinM];allPM.forEach(m=>m.envMapIntensity=0.75);
 
 // ---------- geometry helpers ----------
 const bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d),cy=(rt,rb,h,s=24,o=false)=>new THREE.CylinderGeometry(rt,rb,h,s,1,o),sph=(r,a=16,b=12)=>new THREE.SphereGeometry(r,a,b);
@@ -699,10 +699,20 @@ function TB(){const L=new Map(),m4=new M4(),q=new Q4(),e=new THREE.Euler();
 const S1=[1,1,1];
 
 // ---------- part builders (local frame: +Y = mount outward / axis) ----------
-function blockB(f,H){const W=.5,hh=H/2,t=.035,ri=.0075;f('paint',rbox(W-.01,H-.01,W-.01,.012));
- const rail=(len,p,ax)=>f('alu',rbox(ax===0?len:t,ax===1?len:t,ax===2?len:t,.006),p);
- for(const a of[-1,1])for(const b of[-1,1]){rail(W,[0,a*(hh-t/2),b*(W/2-t/2)],0);rail(W,[a*(W/2-t/2),b*(hh-t/2),0],2);rail(H,[a*(W/2-t/2),0,b*(W/2-t/2)],1);}
- const rv=cy(ri,ri,.004,6);for(const a of[-1,1])for(const b of[-1,1])for(const u of[-.15,0,.15]){f('steel',rv,[u,a*hh,b*(W/2-t/2)]);f('steel',rv,[a*(W/2-t/2),b*hh,u]);if(H>.3){f('steel',rv,[a*(W/2),u*H/.5,b*(W/2-t/2)],[0,0,D90]);f('steel',rv,[b*(W/2-t/2),u*H/.5,a*W/2],[D90,0,0]);}}}
+const SKIN_R=.05,SKIN_G=new Map();
+function skinGeo(H,mask){const k=H+'|'+mask;if(SKIN_G.has(k))return SKIN_G.get(k);const h=[.25,H/2,.25],r=SKIN_R,N=8,g=new THREE.BoxGeometry(.5,H,.5,N,N,N),P=g.attributes.position,Nn=g.attributes.normal,v=[0,0,0],c=[0,0,0];
+ const T=(i,hh)=>[-hh,-hh+r*.22,-hh+r*.6,-hh+r,0,hh-r,hh-r*.6,hh-r*.22,hh][i];
+ for(let i=0;i<P.count;i++){let l=0;for(let a=0;a<3;a++){const hh=h[a],u=Math.round((P.getComponent(i,a)/hh+1)*N/2);v[a]=T(u,hh);const lo=-hh+(mask>>(2*a+1)&1?0:r),hi=hh-(mask>>(2*a)&1?0:r);c[a]=Math.min(hi,Math.max(lo,v[a]));l+=(v[a]-c[a])**2;}
+  l=Math.sqrt(l);if(l>1e-6){for(let a=0;a<3;a++){const d=(v[a]-c[a])/l;P.setComponent(i,a,c[a]+d*r);Nn.setComponent(i,a,d);}}else for(let a=0;a<3;a++)P.setComponent(i,a,v[a]);}
+ SKIN_G.set(k,g);return g;}
+function skinAnc(pt){for(let a=pt;a;a=a.par)if(a.out)return a.par;return null;}
+function skinUpdate(P){const S=P.filter(p=>p.def.skin);if(!S.length)return;const ax=['x','y','z'],_d=new V3(),_iq=new Q4();
+ for(const A of S){let cm=0;for(const B of S){if(B===A||B.col!==A.col||skinAnc(B)!==skinAnc(A))continue;
+   for(let a=0;a<3;a++){const k=ax[a],o1=ax[(a+1)%3],o2=ax[(a+2)%3];if(Math.abs(B.p[o1]-A.p[o1])+A.e[o1]>B.e[o1]+.01||Math.abs(B.p[o2]-A.p[o2])+A.e[o2]>B.e[o2]+.01)continue;
+    const g=B.p[k]-A.p[k];if(Math.abs(g-(A.e[k]+B.e[k]))<.01)cm|=1<<(2*a);else if(Math.abs(g+(A.e[k]+B.e[k]))<.01)cm|=1<<(2*a+1);}}
+  let lm=0;_iq.copy(A.q).invert();for(let b=0;b<6;b++)if(cm>>b&1){_d.set(0,0,0).setComponent(b>>1,b&1?-1:1).applyQuaternion(_iq);const a=Math.abs(_d.x)>.7?0:Math.abs(_d.y)>.7?1:2;lm|=1<<(2*a+(_d.getComponent(a)<0?1:0));}
+  if(A.skinM!==lm){A.skinM=lm;A.obj.userData.paint[0].geometry=skinGeo(A.def.s[1],lm);}}}
+function blockB(f,H){f('skin',skinGeo(H,0));}
 const BLD={
  frame(f){const t=.02,h=.25-t;for(let a=0;a<3;a++)for(const s1 of[-1,1])for(const s2 of[-1,1]){const p=[0,0,0];p[(a+1)%3]=s1*h;p[(a+2)%3]=s2*h;f('paint',cy(t,t,.5-t*2,10),p,a===0?[0,0,D90]:a===2?[D90,0,0]:[0,0,0]);}
   for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1])f('steel',sph(t*1.7,10,8),[x*h,y*h,z*h]);
@@ -713,7 +723,7 @@ const BLD={
   const g=new THREE.ExtrudeGeometry(s,{depth:.96,bevelEnabled:false});g.translate(0,0,-.48);f('paint',g,[0,0,0],[-D90,0,0]);
   for(const y of[-.49,.49]){f('steel',bx(.1,.02,.1),[0,y,0]);for(const x of[-1,1])for(const z of[-1,1])f('steel',cy(.008,.008,.03,6),[x*.032,y,z*.032]);}},
  cone(f){const P=[[.001,-.375],[.25,-.375]];for(let i=1;i<=18;i++){const t=i/18;P.push([Math.max(.001,.25*Math.sqrt(Math.max(0,1-t*t))*(1-.15*t*t)),-.375+.75*t]);}f('paint',lathe(P,40));f('dsteel',cy(.252,.252,.03,40),[0,-.36,0]);},
- wedge(f){const s=new THREE.Shape();s.moveTo(-.24,-.24);s.lineTo(.24,-.24);s.lineTo(.24,.24);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:.48,bevelEnabled:true,bevelThickness:.01,bevelSize:.01,bevelSegments:2});g.translate(0,0,-.24);f('paint',g,[0,0,0],[0,-D90,0]);},
+ wedge(f){const s=new THREE.Shape();s.moveTo(-.235,-.235);s.lineTo(.235,-.235);s.lineTo(.235,.235);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:.47,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:3});g.translate(0,0,-.235);f('skin',g,[0,0,0],[0,-D90,0]);},
  pontoon(f){f('paint',new THREE.CapsuleGeometry(.24,1.02,8,24),[0,0,0],[D90,0,0]);f('dsteel',bx(.06,.03,1.3),[0,.235,0]);for(const z of[-.45,0,.45])f('steel',tor(.245,.012,6,32),[0,0,z]);},
  ballast(f){f('lead',rbox(.25,.25,.25,.015));f('steel',tor(.04,.008,8,20),[0,.14,0]);},
  canopy(f){f('glass',new THREE.SphereGeometry(1,32,14,0,Math.PI*2,0,Math.PI/2),[0,-.23,0],[0,0,0],[.24,.46,.49]);f('black',rbox(.5,.04,1,.01),[0,-.23,0]);f('black',tor(1,.045,6,40,Math.PI),[0,-.23,0],[0,0,0],[.245,.465,.5]);},
@@ -832,7 +842,7 @@ Object.assign(BLD,{
 // ---------- part catalogue (real-world specs) ----------
 const PARTS=[
  {id:'frame',n:'Steel space frame',c:0,m:16,s:[.5,.5,.5],fill:.08,dm:.25,paint:1,spec:'16 kg · 4130 tube',desc:'Welded chromoly cage. Light and stiff; air flows through it.'},
- {id:'hull',n:'Alloy hull block',c:0,m:24,s:[.5,.5,.5],fill:1,dm:1,paint:1,spec:'24 kg · sealed',desc:'Riveted aluminium box. Sealed, so it floats.'},
+ {id:'hull',n:'Body block',c:0,m:24,s:[.5,.5,.5],fill:1,dm:1,paint:1,skin:1,spec:'24 kg · sealed',desc:'Painted aluminium body block. Blocks of the same colour that touch join into one smooth panel. Sealed, so it floats.'},
  {id:'plate',n:'Carbon panel',c:0,m:7,s:[1,.05,1],fill:1,dm:1,spec:'7 kg · 1 × 1 m',desc:'Carbon-fibre sandwich panel for decks, floors and fairings.'},
  {id:'beam',n:'Steel I-beam',c:0,m:14,s:[.1,1,.1],fill:.5,dm:.6,paint:1,spec:'14 kg · 1 m',desc:'Structural beam that sticks out from the face you place it on.'},
  {id:'cone',n:'Nose cone',c:0,m:9,s:[.5,.75,.5],fill:.5,dm:.18,paint:1,spec:'9 kg · Cd 0.18',desc:'Streamlined cap. Cuts drag on noses and tails.'},
@@ -886,7 +896,7 @@ const PARTS=[
  {id:'bearing',n:'Slewing bearing',c:5,m:18,s:[.5,.25,.5],kind:'joint',sub:'bearing',spd:1.05,spec:'18 kg · 360° · 60°/s',desc:'Turntable. Parts on its top face turn round. Group 3 spins it by default.'},
  {id:'piston',n:'Hydraulic piston 0.5 m',c:5,m:9,s:[.25,.5,.25],kind:'joint',sub:'piston',max:.4,spd:.3,spec:'9 kg · 0.4 m stroke',desc:'Pushes parts on its end face outward. Group 2 by default.'},
  {id:'piston2',n:'Hydraulic piston 1 m',c:5,m:16,s:[.25,1,.25],kind:'joint',sub:'piston',max:.8,spd:.3,spec:'16 kg · 0.8 m stroke',desc:'Long-stroke ram for lifts and booms. Group 2 by default.'},
- {id:'halfhull',n:'Alloy half block',c:5,m:12,s:[.5,.25,.5],fill:1,dm:1,paint:1,spec:'12 kg · sealed',desc:'Half-height hull block for steps and thin decks.'},
+ {id:'halfhull',n:'Half body block',c:5,m:12,s:[.5,.25,.5],fill:1,dm:1,paint:1,skin:1,spec:'12 kg · sealed',desc:'Half-height body block for steps and thin decks. Joins smoothly with touching blocks of the same colour.'},
  {id:'node',n:'Connector node',c:5,m:4,s:[.25,.25,.25],fill:.3,dm:.5,spec:'4 kg · 25 cm',desc:'Small steel block for fine-grid joins between parts.'},
  {id:'tube',n:'Steel tube 2 m',c:5,m:12,s:[.1,2,.1],fill:.6,dm:.6,paint:1,spec:'12 kg · Ø80 mm',desc:'Long round tube for arms, booms and masts.'},
  {id:'plate5',n:'Carbon panel 0.5 m',c:5,m:2,s:[.5,.05,.5],fill:1,dm:1,spec:'2 kg · 0.5 × 0.5 m',desc:'Small carbon panel for decks and covers.'},
@@ -897,7 +907,7 @@ const PD={};PARTS.forEach(d=>PD[d.id]=d);
 [['v8','fu',.022],['jet','fu',.47],['prop','fu',.012],['rotor','fu',.04],['outboard','fu',.005],['emotor','kw',150],['duct','kw',25],['lamp','kw',.05],['gyro','kw',.3],['fc','kw',.05]].forEach(([i,k,v])=>PD[i][k]=v);
 const TPL={};for(const d of PARTS){const f=TB();BLD[d.id](f);TPL[d.id]=f.done();}
 function makePart(def,col){const root=new THREE.Group(),pv=new THREE.Group(),spn=new THREE.Group();pv.add(spn);if(def.piv)pv.position.fromArray(def.piv);let used=false;root.userData.paint=[];
- for(const e of TPL[def.id]){const mat=e.key==='paint'?paintM[col]:PM[e.key],m=new THREE.Mesh(e.geo,mat);m.castShadow=!mat.transparent;m.receiveShadow=true;if(e.key==='paint')root.userData.paint.push(m);
+ for(const e of TPL[def.id]){const sk=e.key==='skin',mat=sk?skinM[col]:e.key==='paint'?paintM[col]:PM[e.key],m=new THREE.Mesh(e.geo,mat);m.castShadow=!mat.transparent;m.receiveShadow=true;if(sk||e.key==='paint'){m.userData.skin=sk;root.userData.paint.push(m);}
   if(e.sub==='spin'){spn.add(m);used=true;}else if(e.sub==='piv'){pv.add(m);used=true;}else root.add(m);}
  if(used)root.add(pv);if(def.kind==='chute')pv.visible=false;root.userData.pv=pv;root.userData.sp=spn;return root;}
 const flameMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:U.uTime,uK:{value:1}},
@@ -972,7 +982,7 @@ class Craft{
   const W=L.wheels,nW=W.length;if(nW){const Wt=m*GRAV;let A=[[0,0,0],[0,0,0],[0,0,0]];for(const w of W){const r=[1,w.rc.x,w.rc.z];for(let i=0;i<3;i++)for(let j=0;j<3;j++)A[i][j]+=r[i]*r[j];}
    const sol=solve3(A,[Wt,0,0]);for(const w of W){let Fz=sol?sol[0]+sol[1]*w.rc.x+sol[2]*w.rc.z:Wt/nW;Fz=Math.max(Fz,Wt/nW*.15);w.k=Fz/w.sag;w.cd=2*.5*Math.sqrt(w.k*Fz/GRAV);}}
   let mnY=1e9;for(const cn of L.corners)mnY=Math.min(mnY,cn.p.y);for(const w of L.wheels)mnY=Math.min(mnY,w.p.y-w.def.r);L.hcg=Math.max(.3,c.y-mnY);
-  this.rad=rad;this.L=L;this.dirty=false;this.massT=0;}
+  this.rad=rad;this.L=L;this.dirty=false;this.massT=0;skinUpdate(P);}
  hasKey(){return this.L&&(this.L.key.length>0||this.L.joint.length>0);}
  on(pt){const d=pt.def;if(d.fu&&!this.fuelOK||d.kw&&!this.elecOK)return 0;const b=bindOf(pt);return b==='Off'?0:b.startsWith('Group')?this.grp[+b[6]-1]:1;}
  pwr(d){return!(d.fu&&!this.fuelOK||d.kw&&!this.elecOK);}
@@ -1132,7 +1142,7 @@ const AXV2={'+x':[1,0,0],'-x':[-1,0,0],'+y':[0,1,0],'-y':[0,-1,0],'+z':[0,0,1],'
 // ---------- presets ----------
 const PRESETS={
  Car(){const a=[];for(const x of[-.5,0,.5]){for(let z=-1.75;z<1.8;z+=.5)a.push(['hull',x,0,z,'+y','+z',1]);a.push(['wedge',x,0,-2.25,'+y','+z',1]);}
-  a.push(['v8',0,.525,-1.4,'+y','+z'],['canopy',0,.5,-.5,'+y','+z'],['seat',0,.5,.25,'+y','+z'],['hull',-.5,.5,1.25,'+y','+z',1],['hull',.5,.5,1.25,'+y','+z',1]);
+  a.push(['v8',0,.525,-1.4,'+y','+z'],['canopy',0,.5,-.5,'+y','+z'],['seat',0,.5,.25,'+y','+z'],['hull',-.5,.5,1.25,'+y','+z',1],['hull',0,.5,1.25,'+y','+z',1],['hull',.5,.5,1.25,'+y','+z',1],['halfhull',-.5,.375,1.75,'+y','+z',1],['halfhull',0,.375,1.75,'+y','+z',1],['halfhull',.5,.375,1.75,'+y','+z',1]);
   for(const x of[-1,1])for(const z of[-1.25,1.25])a.push(['roadw',x*.87,0,z,x>0?'+x':'-x','+z']);return a;},
  Bike(){return[['hull',0,.35,-.5,'+y','+z',5],['hull',0,.35,0,'+y','+z',5],['hull',0,.35,.5,'+y','+z',5],['emotor',0,-.05,0,'+y','+z'],['gyro',0,.725,-.5,'+y','+z'],['seat',0,.85,.25,'+y','+z'],['bikew',0,0,-1.1,'+x','+z'],['bikew',0,0,1.1,'+x','+z']];},
  Helicopter(){const a=[];for(const x of[-.25,.25]){for(const z of[-.75,-.25,.25,.75])a.push(['hull',x,0,z,'+y','+z',3]);for(const z of[.25,.75])a.push(['hull',x,.5,z,'+y','+z',3]);a.push(['cone',x,0,-1.375,'-z','+y',3]);}
@@ -1320,7 +1330,7 @@ function toolAction(shift){if(!tool)return;
   const mp=mirPlc(pl,tool.def),col=tool.def.paint?(c.parts[0]?.col??0):0,pt=c.add(tool.def,pl.p,pl.q,{col,par:pl.par||null,out:pl.out});undoStack.push([c,pt]);if(mp)undoStack.push([c,c.add(tool.def,mp.p,mp.q,{col,par:mp.par,out:mp.out})]);editCraft=c;c.rebuild();sfx(900,.05);return;}
  const h=aimPick();if(!h)return;const pt=h.pt,c=h.c;
  if(tool.kind==='del'){removePart(c,pt);return;}
- if(tool.kind==='paint'){if(!pt.def.paint){toast('That part cannot be painted');return;}const col=(pt.col+1)%PAINTS.length;for(const p of shift?c.parts:[pt])if(p.def.paint){p.col=col;p.obj.userData.paint.forEach(m=>m.material=paintM[col]);}toast(PAINTN[col]);return;}
+ if(tool.kind==='paint'){if(!pt.def.paint){toast('That part cannot be painted');return;}const col=(pt.col+1)%PAINTS.length;for(const p of shift?c.parts:[pt])if(p.def.paint){p.col=col;p.obj.userData.paint.forEach(m=>m.material=(m.userData.skin?skinM:paintM)[col]);}toast(PAINTN[col]);return;}
  if(tool.kind==='conf'){const list=BINDS[pt.def.kind];if(!list||(pt.def.kind==='wing'&&!pt.def.flap)){toast(pt.def.n+' needs no setup');return;}
   if(shift){pt.inv=!pt.inv;c.dirty=true;c.asleep=false;toast(pt.def.n+(pt.inv?': reversed':': normal direction'));return;}MENU.cfg={c,pt};openWrist();}}
 function removePart(c,pt){c.remove(pt);if(c.parts.length){c.rebuild();}sfx(300,.06);}
