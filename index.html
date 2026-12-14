@@ -1064,8 +1064,7 @@ function spawnList(list,label){const fw=_a.set(-Math.sin(P.yaw),0,-Math.cos(P.ya
  const x=P.pos.x+fw.x*d,z=P.pos.z+fw.z*d,c=buildCraft(list,new V3(x,Math.max(groundAt(x,z),0)+3,z),P.yaw);launch(c,true);c.park=1;editCraft=c;toast(label+' ready. Walk up and press F to get in.');return c;}
 // ---------- persistence ----------
 const ser=c=>c.parts.map(p=>[p.def.id,+p.p0.x.toFixed(3),+p.p0.y.toFixed(3),+p.p0.z.toFixed(3),p.q0.toArray().map(v=>+v.toFixed(5)),0,p.col,p.bind,p.inv?1:0,c.parts.indexOf(p.par),p.out?1:0]);
-function saveWorld(){try{localStorage.setItem('spw.world',JSON.stringify(crafts.map(c=>({O:c.O.toArray(),q:c.q.toArray(),fz:c.frozen,p:ser(c)}))));}catch(e){}}
-function loadWorld(arr){try{arr=arr||JSON.parse(localStorage.getItem('spw.world')||'[]');for(const s of arr){const c=buildCraft(s.p,new V3(...s.O),0);c.q.fromArray(s.q);c.rebuild();if(!s.fz)launch(c);}}catch(e){}}
+try{localStorage.removeItem('spw.world');}catch(e){}
 
 // ================= WORKSHOP UI: env, icons, wrist menu, build tools, vehicle control =================
 // ---------- environment reflections for parts ----------
@@ -1117,7 +1116,7 @@ function drawMenu(){const x=mxc;x.clearRect(0,0,512,768);x.fillStyle='#0f2219';r
  x.fillStyle='#17301f';rr(x,16,570,480,110,14);x.fill();
  if(MENU.msgT>0){x.fillStyle='#a6d86b';x.font=F(19,700);wrapText(x,MENU.msg,32,604,448,24,3);}
  else if(info){x.fillStyle='#eef3ea';x.font=F(19,700);x.fillText(info.name,32,600);x.fillStyle='#a6d86b';x.font=F(15);x.fillText(info.spec||'',32,622);x.fillStyle='#c9d6c4';x.font=F(15,400);wrapText(x,info.desc||'',32,646,448,19,2);}
- else{x.fillStyle='#c9d6c4';x.font=F(15,400);wrapText(x,'Pick a part, then aim at the ground or a craft and place it. Parts snap to the face you aim at. R rotates, Shift+R tilts.',32,600,448,20,4);}
+ else{x.fillStyle='#c9d6c4';x.font=F(15,400);wrapText(x,renderer.xr.isPresenting?'Pick a part, then point at the ground or a craft and pull the trigger. Grip rotates, right stick click tilts, B removes.':'Pick a part, then aim at the ground or a craft and place it. Parts snap to the face you aim at. R rotates, Shift+R tilts.',32,600,448,20,4);}
  }
  if(MENU.cfg){const pt=MENU.cfg.pt;[[pt.def.kind==='thr'?'Reverse spin':'Reverse direction',390,pt.inv],['Done',391,true]].forEach(([n,id,on],i)=>{const X=16+i*244,hv=MENU.hover===id;x.fillStyle=on?(hv?'#b9e486':'#a6d86b'):(hv?'#2c5238':'#1f3d2a');rr(x,X,692,236,56,12);x.fill();
   x.fillStyle=on?'#0f2219':'#eef3ea';x.font=F(17,700);x.textAlign='center';x.fillText(n+(id===390?(on?': on':': off'):''),X+118,727);x.textAlign='left';MENU.rects.push([X,692,236,56,id]);});}
@@ -1216,18 +1215,21 @@ function removePart(c,pt){c.remove(pt);if(c.parts.length){c.rebuild();}sfx(300,.
 function deleteAimed(){const h=aimPick();if(h)removePart(h.c,h.pt);}
 function undo(){while(undoStack.length){const [c,pt]=undoStack.pop();if(c.parts.includes(pt)){removePart(c,pt);return;}}toast('Nothing to undo');}
 // ---------- vehicles: enter, exit, input, camera ----------
-let camMode=0,vrHead=1.2,chaseYaw=0;
+let camMode=0,chaseYaw=0;const vrSeat={q:new Q4(),off:new V3(0,1.2,0)},vrCL={v:new V3(),ok:false},_hw=new V3();
+const headYawL=()=>{_hw.set(0,0,-1).applyQuaternion(camera.quaternion);return Math.atan2(-_hw.x,-_hw.z);};
+function vrHeadSync(){if(!renderer.xr.isPresenting||ctl.mode==='seat'){vrCL.ok=false;return;}const cp=camera.position;
+ if(vrCL.ok){_hw.set(cp.x-vrCL.v.x,0,cp.z-vrCL.v.z).applyAxisAngle(AXV.y,P.vrYaw);if(_hw.lengthSq()<1){P.pos.x+=_hw.x;P.pos.z+=_hw.z;}}vrCL.v.set(cp.x,0,cp.z);vrCL.ok=true;}
 function seatWorld(c,s,o){return o.copy(s.p).add(_b.set(0,.58,.02).applyQuaternion(s.q)).applyQuaternion(c.q).add(c.O);}
 function tryEnter(){let best=null,bd=5.5;camera.getWorldPosition(_c);
  for(const c of crafts){if(c.dirty)c.rebuild();for(const s of c.L.seat){const d=seatWorld(c,s,_a).distanceTo(_c);if(d<bd){bd=d;best=[c,s];}}}
  if(best){enterCraft(best[0],'seat',best[1]);return;}
  const h=aimPick()||(()=>{aimRay();return pickCraft(ray.o,ray.d,80);})();if(h&&h.c.L&&h.c.L.rc.length){enterCraft(h.c,'rc');return;}
  toast(h?'Add a Pilot seat or RC receiver to control this craft':'Walk up to a seat, or aim at a craft with an RC receiver');}
-function enterCraft(c,m,s){if(c.frozen)launch(c);ctl={craft:c,mode:m,seat:s||null};c.asleep=false;tool=null;toolHint();if(m==='seat'){P.yaw=0;P.pitch=-.08;if(renderer.xr.isPresenting)vrHead=Math.max(.6,camera.position.y);}
+function enterCraft(c,m,s){if(c.frozen)launch(c);ctl={craft:c,mode:m,seat:s||null};c.asleep=false;tool=null;toolHint();if(m==='seat'){P.yaw=0;P.pitch=-.08;if(renderer.xr.isPresenting){vrSeat.q.setFromAxisAngle(AXV.y,-headYawL());vrSeat.off.copy(camera.position);vrSeat.off.y=Math.max(.6,vrSeat.off.y);}}vrCL.ok=false;
  const is=craftIssue(c);if(is){toast(is);return;}
  toast((m==='rc'?'Remote control. ':'')+(renderer.xr.isPresenting?'Press Y to see this craft\'s controls.':'This craft\'s controls are listed on the left. C camera · F exit'));}
 function exitCraft(){const c=ctl.craft;if(!c)return;if(ctl.mode==='seat'&&ctl.seat){const s=seatWorld(c,ctl.seat,_a),rt=_b.set(1,0,0).applyQuaternion(c.q);rt.y=0;rt.normalize();
-  let x=s.x+rt.x*1.6,z=s.z+rt.z*1.6;P.pos.set(x,Math.max(groundAt(x,z),s.y-1.5),z);const fw=_c.set(0,0,-1).applyQuaternion(c.q);P.yaw=Math.atan2(-fw.x,-fw.z);P.pitch=0;P.vel.set(0,0,0);P.fly=false;}
+  let x=s.x+rt.x*1.6,z=s.z+rt.z*1.6;P.pos.set(x,Math.max(groundAt(x,z),s.y-1.5),z);const fw=_c.set(0,0,-1).applyQuaternion(c.q);P.yaw=Math.atan2(-fw.x,-fw.z);if(renderer.xr.isPresenting)P.vrYaw=P.yaw-headYawL();P.pitch=0;P.vel.set(0,0,0);P.fly=false;}vrCL.ok=false;
  for(const k in c.inp)c.inp[k]=0;if(!c.L.thr.some(t=>t.st.burn))c.thr=0;c.park=1;ctl={craft:null,mode:null,seat:null};camMode=0;}
 function craftInput(dt,vs){const c=ctl.craft;if(!c)return;const k=keys,I=c.inp;let drive=0,steer=0,pitch=0,roll=0,yaw=0,climb=0,brake=0;
  if(renderer.xr.isPresenting&&vs){drive=-vs.ly;steer=vs.lx;pitch=vs.ry;roll=vs.rx;yaw=vs.rg-vs.lg;climb=vs.rt-vs.lt;brake=vs.a?1:0;}
@@ -1237,11 +1239,11 @@ function craftInput(dt,vs){const c=ctl.craft;if(!c)return;const k=keys,I=c.inp;l
  I.drive=sm(I.drive,drive,6);I.steer=sm(I.steer,steer,4);I.pitch=sm(I.pitch,pitch,5);I.roll=sm(I.roll,roll,5);I.yaw=sm(I.yaw,yaw,5);I.climb=climb;I.brake=brake;}
 function placeCamera(dt){const vr=renderer.xr.isPresenting,c=ctl.craft;
  if(c&&ctl.mode==='seat'&&(vr||camMode===0)){const s=ctl.seat,qs=_q2.copy(c.q).multiply(s.q),e=seatWorld(c,s,_a);rig.quaternion.copy(qs);
-  if(vr){rig.position.copy(e).sub(_b.set(0,vrHead,0).applyQuaternion(qs));}else{rig.position.copy(e);camera.position.set(0,0,0);camera.rotation.set(P.pitch,P.yaw,0);}P.pos.copy(e);return;}
+  if(vr){qs.multiply(vrSeat.q);rig.quaternion.copy(qs);rig.position.copy(e).sub(_b.copy(vrSeat.off).applyQuaternion(qs));}else{rig.position.copy(e);camera.position.set(0,0,0);camera.rotation.set(P.pitch,P.yaw,0);}P.pos.copy(e);return;}
  if(c&&camMode===1&&!vr){const fw=_a.set(0,0,-1).applyQuaternion(c.q);let hd=Math.abs(fw.y)<.95?Math.atan2(-fw.x,-fw.z):chaseYaw,dd=hd-chaseYaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));chaseYaw+=dd*Math.min(1,dt*3);
   const yaw=chaseYaw+P.yaw,pc=clamp(.22-P.pitch,-.3,1.3),dist=5+c.rad*1.7;_b.set(Math.sin(yaw)*Math.cos(pc),Math.sin(pc),Math.cos(yaw)*Math.cos(pc)).multiplyScalar(dist).add(c.x);
   _b.y=Math.max(_b.y,Math.max(groundAt(_b.x,_b.z),0)+.8);rig.position.copy(_b);rig.quaternion.identity();camera.position.set(0,0,0);camera.lookAt(c.x);return;}
- rig.position.copy(P.pos);if(vr)rig.quaternion.setFromAxisAngle(AXV.y,P.vrYaw);else{rig.quaternion.identity();camera.position.set(0,1.68+P.bob,0);camera.rotation.set(P.pitch,P.yaw,0);}}
+ rig.position.copy(P.pos);if(vr){rig.quaternion.setFromAxisAngle(AXV.y,P.vrYaw);rig.position.sub(_b.set(camera.position.x,0,camera.position.z).applyAxisAngle(AXV.y,P.vrYaw));}else{rig.quaternion.identity();camera.position.set(0,1.68+P.bob,0);camera.rotation.set(P.pitch,P.yaw,0);}}
 function craftHud(){const c=ctl.craft;if(!c)return null;const spd=c.v.length()*3.6,agl=c.x.y-Math.max(groundAt(c.x.x,c.x.z),0);let s=Math.round(spd)+' km/h · '+Math.round(agl)+' m AGL';
  const L=c.L;if(L.thr.some(t=>t.def.sub!=='rocket'))s+=' · throttle '+Math.round((L.fc.length&&L.hover?L.thr.find(t=>t.lift)?.st.sp??c.thr:c.thr)*100)+'%';
  const rk=L.thr.filter(t=>t.def.sub==='rocket');if(rk.length)s+=' · fuel '+Math.round(rk.reduce((a,t)=>a+t.st.fuel,0)/rk.reduce((a,t)=>a+t.def.fuel,0)*100)+'%';
@@ -1301,11 +1303,11 @@ function vrFrame(){const s=renderer.xr.getSession();if(!s)return null;const vs={
  if(onMenu!==-2&&onMenu!==MENU.hover){MENU.hover=onMenu;drawMenu();}if(onMenu===-2&&MENU.hover!==-1&&MENU.open){MENU.hover=-1;drawMenu();}
  laser.visible=!!ctrlR.ray&&(MENU.open||!!tool);if(laser.visible&&onMenu===-2){const hp=plc&&plc.ok;laser.scale.z=hp?ray.o.distanceTo(ghost.position):reach();}
  const E=vs.edge;
- if(E.L5||(E.L3&&!ctl.craft)){MENU.open?closeWrist():openWrist();}
+ if(E.L5){MENU.open?closeWrist():openWrist();}
  if(E.L4){ctl.craft?exitCraft():tryEnter();}
  if(ctl.craft){if(E.R4)ctl.craft.ignite();if(E.R5)ctl.craft.thr=0;if(E.L3)ctl.craft.group(0);if(E.R3)ctl.craft.group(1);if(E.R0&&onMenu!==-2)menuClick(onMenu);}
  else{if(E.R0){if(onMenu!==-2)menuClick(onMenu);else toolAction(vs.rg>.5);}if(E.R1&&tool&&tool.kind==='part'&&!E.R0)rotS=(rotS+1)%4;if(E.R3&&tool&&tool.kind==='part')tilt=((tilt<0?0:tilt)+1)%3;
-  if(E.R5){if(tool)deleteAimed();else{P.fly=!P.fly;P.vel.set(0,0,0);}}if(E.R4)P.jumpQ=1;}
+  if(E.R5){if(tool)deleteAimed();else{P.fly=!P.fly;P.vel.set(0,0,0);}}}
  return vs;}
 
 let physAcc=0;
@@ -1340,11 +1342,11 @@ $('play').onclick=()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();pla
  setTimeout(()=>{if(playing&&!locked)dragMode=true;},500);canvas.focus();};
 $('qual').onclick=()=>{qi=(qi+1)%3;applyQ();};
 async function initVR(){const note=$('vrnote');
- try{if(navigator.xr&&await navigator.xr.isSessionSupported('immersive-vr')){$('vr').disabled=false;note.textContent='Headset found. Left Y (or left stick click) opens the wrist workshop: point with the right controller and pull the trigger. Right trigger places, grip rotates, B removes, left X gets in or out. In a craft, stick clicks switch groups 1 and 2; the wrist menu has all four.';}
+ try{if(navigator.xr&&await navigator.xr.isSessionSupported('immersive-vr')){$('vr').disabled=false;note.textContent='Headset found. Left Y opens the wrist workshop: point with the right controller and pull the trigger. Right trigger places, grip rotates, B removes, left X gets in or out. Left stick walks (click to run), right stick turns, A jumps, B flies. In a craft, stick clicks press buttons 1 and 2; the wrist menu has all four.';}
   else note.textContent='No VR headset detected. Open this page in your headset browser (Quest, Pico) or with a PC headset connected.';}
  catch(e){note.textContent='VR is blocked inside this frame. Open the page on its own in your headset browser.';}}
 $('vr').onclick=async()=>{try{initAudio();const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
- renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);playing=true;P.vrYaw=P.yaw;$('menu').classList.add('hide');U.uQ.value=0;applyQ();
+ renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);playing=true;P.vrYaw=P.yaw;vrCL.ok=false;$('menu').classList.add('hide');U.uQ.value=0;applyQ();
  if(renderer.xr.setFoveation)renderer.xr.setFoveation(1);
  s.addEventListener('end',()=>{U.uQ.value=1;rig.rotation.set(0,0,0);applyQ();pause();});}catch(e){$('vrnote').textContent='Could not start VR: '+e.message;}};
 for(let i=0;i<2;i++){const g=renderer.xr.getControllerGrip(i),m=new THREE.Mesh(new THREE.BoxGeometry(0.035,0.03,0.12),new THREE.MeshStandardMaterial({color:0x22262a,roughness:0.5}));m.position.z=0.02;g.add(m);rig.add(g);}
@@ -1356,7 +1358,7 @@ function frame(){
  if(playing&&keys.KeyT)tod=(tod+dt*1.5)%24;
  if(!playing&&!renderer.xr.isPresenting)P.yaw+=dt*0.04;
  const vs=renderer.xr.isPresenting?vrFrame():null;
- physics(dt);craftInput(dt,vs);
+ vrHeadSync();physics(dt);craftInput(dt,vs);
  physAcc=Math.min(physAcc+dt,HSTEP*10);while(physAcc>=HSTEP){for(const c of crafts)c.step(HSTEP);physAcc-=HSTEP;}
  placeCamera(dt);
  rig.updateMatrixWorld(true);camera.getWorldPosition(eye);U.uCam.value.copy(eye);
@@ -1400,13 +1402,12 @@ async function start(saved){
  if(saved&&saved.p){P.pos.fromArray(saved.p);P.yaw=saved.yaw||0;P.pitch=saved.pitch||0;tod=saved.tod??tod;P.fly=!!saved.fly;qi=saved.qi??qi;setMode(saved.mode??0);}else setMode(0);
  applyQ();updScatter(P.pos.x,P.pos.z);
  prog('Machining parts…',0.98);await tick();makeIcons();drawMenu();
- loadWorld(saved&&saved.crafts);if(!crafts.length){spawnList(PRESETS.Car(),'Car');MENU.msgT=0;$('toast').classList.add('hide');}
- setInterval(saveWorld,10000);addEventListener('pagehide',saveWorld);
- window.claude?.hot?.snapshot?.(()=>({p:P.pos.toArray(),yaw:P.yaw,pitch:P.pitch,tod,fly:P.fly,qi,mode,crafts:crafts.map(c=>({O:c.O.toArray(),q:c.q.toArray(),fz:c.frozen,p:ser(c)}))}));
+ spawnList(PRESETS.Car(),'Car');MENU.msgT=0;$('toast').classList.add('hide');
+ window.claude?.hot?.snapshot?.(()=>({p:P.pos.toArray(),yaw:P.yaw,pitch:P.pitch,tod,fly:P.fly,qi,mode}));
  renderer.setAnimationLoop(frame);
  prog('Ready. Press Tab in game for the workshop: build cars, bikes, planes, helicopters, rockets, anything.',1);
  $('play').disabled=false;initVR();
- window.__ready=true;window.__g={P,setMode,eye,IT,groundAt,renderer,scene,sun,U,crafts,PRESETS,spawnList,launch,enterCraft,exitCraft,buildCraft,get ctl(){return ctl;},keys,PD,MENU,openWrist,drawMenu,set tool(v){tool=v;},get tool(){return tool;},get plc(){return plc;},set play(v){playing=v;},set tod(v){tod=v;},set zoom(v){zoom=v;}};
+ window.__ready=true;window.__g={P,setMode,eye,IT,groundAt,renderer,scene,sun,U,crafts,PRESETS,spawnList,launch,enterCraft,exitCraft,buildCraft,get ctl(){return ctl;},keys,PD,MENU,openWrist,drawMenu,set tool(v){tool=v;},get tool(){return tool;},get plc(){return plc;},vrHeadSync,placeCamera,camera,rig,tryEnter,set play(v){playing=v;},set tod(v){tod=v;},set zoom(v){zoom=v;}};
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
