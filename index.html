@@ -564,7 +564,7 @@ function collide(p){
    if(t<2){const r=(t?0.3:0.38)*s+0.3;if(d<r){p.x=IT.x[i]+dx/d*r;p.z=IT.z[i]+dz/d*r;}}
    else{const R=s*1.02;if(d<R){const top=IT.y[i]+s*0.64*Math.sqrt(1-(d/R)**2);if(top-p.y<0.5){if(top>g){g=top;P.onRock=true;}}else{p.x=IT.x[i]+dx/d*R;p.z=IT.z[i]+dz/d*R;}}}}}
  return g;}
-const keys={};let playing=false,locked=false,dragMode=false,mode=0,zoom=1,tod=15.2,qi=1,showHud=true,turnLatch=false,flyLatch=false;
+const keys={};let playing=false,locked=false,dragMode=false,mode=0,zoom=1,tod=15.2,qi=1,showHud=true,turnLatch=false;
 const MODES=['6-point · panoramic 360°','6-point · spherical 360°','5-point · fisheye','Standard linear'];
 const QS=[{n:'Low',g:12000,c:0.8,sh:1024,pr:1,r:15},{n:'Medium',g:26000,c:1,sh:2048,pr:1.5,r:21},{n:'High',g:50000,c:1.3,sh:2048,pr:2,r:28}];
 function applyQ(){const q=QS[qi];$('qual').textContent='Quality: '+q.n;grassGeo.instanceCount=renderer.xr.isPresenting?14000:q.g;U.uR.value=renderer.xr.isPresenting?15:q.r;
@@ -627,7 +627,7 @@ function foot(){if(!AC)return;const F={grass:[1400,0.9,0.16],sand:[700,0.7,0.2],
 // ================= WORKSHOP: parts, crafts, physics =================
 const V3=THREE.Vector3,Q4=THREE.Quaternion,M3=THREE.Matrix3,M4=THREE.Matrix4,V2=THREE.Vector2,D90=Math.PI/2;
 const GRAV=9.81,GRID=0.25,HSTEP=1/120;
-const _a=new V3(),_b=new V3(),_c=new V3(),_p=new V3(),_r=new V3(),_r2=new V3(),_vp=new V3(),_aw=new V3(),_t=new V3(),_t2=new V3(),_f=new V3(),_n=new V3(),_s=new V3(),_vv=new V3(),_l=new V3(),_u=new V3(),_A=new V3(),_cp=new V3(),_gn=new V3(),_fw=new V3(),_sd=new V3(),_vc=new V3(),_lw=new V3(),_o=new V3(),_d2=new V3(),_e=new V3(),_wc=new V3(),_cmd=new V3(),_ec=new V3();
+const _a=new V3(),_b=new V3(),_c=new V3(),_p=new V3(),_r=new V3(),_r2=new V3(),_vp=new V3(),_aw=new V3(),_t=new V3(),_t2=new V3(),_f=new V3(),_n=new V3(),_s=new V3(),_vv=new V3(),_l=new V3(),_u=new V3(),_A=new V3(),_cp=new V3(),_gn=new V3(),_fw=new V3(),_sd=new V3(),_vc=new V3(),_lw=new V3(),_o=new V3(),_d2=new V3(),_e=new V3(),_wc=new V3(),_ec=new V3();
 const ONE3=new V3(1,1,1),_jl=new M4(),_jb=new M4(),_jsc=new V3(),JAUTO={hinge:'Group 1',piston:'Group 2',bearing:'Group 3'};
 function jointL(j,o){const v=j.st.j,s=j.def.sub;return s==='hinge'?o.makeRotationX(v):s==='bearing'?o.makeRotationY(v):o.makeTranslation(0,v,0);}
 const _q=new Q4(),_q2=new Q4(),_qd=new Q4(),_qi=new Q4(),_m4=new M4(),_m3=new M3(),_eu=new THREE.Euler(),Fv=new V3(),Tv=new V3();
@@ -1029,7 +1029,15 @@ function lowest(c){c.updR();let mn=1e9;const L=c.L;for(const cn of L.corners){c.
  for(const w of L.wheels){c.toWorld(_A.copy(w.p).add(_b.set(0,-w.def.r,0)),_p);mn=Math.min(mn,_p.y-Math.max(groundAt(_p.x,_p.z),0));}return mn;}
 function launch(c,settle){if(!c.parts.length)return;c.rebuild();const mn=lowest(c);if(mn<.03||settle){const dy=.03-mn;c.O.y+=dy;c.x.y+=dy;}
  c.v.set(0,0,0);c.w.set(0,0,0);c.frozen=false;c.asleep=false;c.sleepT=0;for(const w of c.L.wheels){w.st.comp=w.sag;w.st.w=0;}}
-function freeze(c){for(const p of c.parts)p.st.j=0;if(c.L&&c.L.joint.length)c.poseJ();c.frozen=true;c.v.set(0,0,0);c.w.set(0,0,0);toast('Frozen for editing. Press L to launch.');}
+function craftIssue(c){if(c.dirty)c.rebuild();const L=c.L;if(!L)return '';
+ if(!L.seat.length&&!L.rc.length)return 'Add a Pilot seat or an RC receiver (Control tab) so you can drive it.';
+ if(L.wheels.length&&!L.eng.length&&!L.thr.length)return 'No engine yet: add a V8 or an Electric drive unit (Power tab) to turn the wheels.';
+ if(L.wing.length&&!L.thr.length)return 'No thrust yet: add a propeller or a jet (Power tab) to fly.';
+ if(L.thr.some(t=>t.def.sub==='rotor')&&!L.fc.length&&!L.thr.some(t=>t.def.sub==='tail'))return 'A main rotor alone will spin the craft round: add a Flight computer or a Tail rotor.';
+ return '';}
+function userLaunch(c){if(!c){toast('Aim at a craft');return;}if(!c.frozen){freeze(c);return;}launch(c);const is=craftIssue(c);
+ toast(is?'Launched. '+is:renderer.xr.isPresenting?'Launched. Walk to the seat and press X to get in.':'Launched. Walk to the seat and press F to get in.');sfx(700,.12);}
+function freeze(c){for(const p of c.parts)p.st.j=0;if(c.L&&c.L.joint.length)c.poseJ();c.frozen=true;c.v.set(0,0,0);c.w.set(0,0,0);toast(renderer.xr.isPresenting?'Frozen for editing. Launch it from the wrist menu, or get in with X.':'Frozen for editing. Press L to launch, or F at the seat.');}
 function recover(c){if(!c)return;c.rebuild();const fw=_a.set(0,0,-1).applyQuaternion(c.q),hd=Math.atan2(-fw.x,-fw.z);c.q.setFromAxisAngle(AXV.y,hd);c.updR();c.O.copy(c.c).applyMatrix3(c.R).negate().add(c.x);launch(c,true);c.O.y+=1;c.x.y+=1;toast('Recovered');}
 function buildCraft(list,O,yaw){const c=new Craft();c.O.copy(O);c.q.setFromAxisAngle(AXV.y,yaw);
  const got=[];for(const e of list){const d=PD[e[0]];if(!d){got.push(null);continue;}const q=e[4].length===4?new Q4(...e[4]):qYZ(AXV2[e[4]],AXV2[e[5]]);got.push(c.add(d,new V3(e[1],e[2],e[3]),q,{col:e[6]??(d.paint?0:0),bind:e[7],inv:e[8],par:e[9]>=0?got[e[9]]:null,out:!!e[10]}));}
@@ -1124,7 +1132,7 @@ function menuClick(i){if(i<0)return;sfx(1400,.03);
  if(i>=300&&MENU.cfg){const {c,pt}=MENU.cfg;if(i===391){closeWrist();return;}if(i===390)pt.inv=!pt.inv;else{pt.bind=BINDS[pt.def.kind][i-300];const bi=bInfo(pt.def.kind,pt.bind);MENU.msg='';toast(pt.def.n+': '+bi[0]+' · '+bi[1]);}c.dirty=true;c.asleep=false;drawMenu();return;}
  if(i>=100&&i<107){MENU.cat=i-100;MENU.pg=0;drawMenu();return;}
  if(i>=200&&ctl.craft){ctl.craft.group(i-200);drawMenu();return;}
- if(i>=200){const tc=targetCraft();if(i===200&&tc){tc.frozen?launch(tc):freeze(tc);}else if(i===201)recover(tc);else if(i===202)undo();else if(i===203){tool=null;toolHint();}drawMenu();return;}
+ if(i>=200){const tc=targetCraft();if(i===200){userLaunch(tc);}else if(i===201)recover(tc);else if(i===202)undo();else if(i===203){tool=null;toolHint();}drawMenu();return;}
  const it=viewItems()[i];if(!it)return;if(it.kind==='more'){MENU.pg++;drawMenu();return;}
  if(it.kind==='preset'){spawnList(PRESETS[it.name](),it.name);closeWrist();return;}
  if(it.kind==='save'){const c=targetCraft();if(!c){toast('Aim at a craft first');return;}try{localStorage.setItem('spw.saved',JSON.stringify(ser(c)));toast('Craft saved');}catch(e){toast('Saving is not available here');}return;}
@@ -1182,7 +1190,7 @@ function drawCfg(x){const pt=MENU.cfg.pt,list=BINDS[pt.def.kind];x.fillStyle='#a
  x.fillStyle='#c9d6c4';x.font=F(15,400);wrapText(x,BHELP[pt.def.kind]||'',24,152,464,19,2);
  list.forEach((b,i)=>{const X=16+(i%2)*244,Y=196+Math.floor(i/2)*62,on=pt.bind===b,hv=MENU.hover===300+i,bi=bInfo(pt.def.kind,b);x.fillStyle=on?'#a6d86b':hv?'#24462f':'#17301f';rr(x,X,Y,236,54,12);x.fill();
   x.fillStyle=on?'#0f2219':'#eef3ea';x.font=F(17,700);x.fillText(bi[0],X+14,Y+24,210);x.font=F(13,500);x.fillStyle=on?'#0f2219':'#9fb39a';x.fillText(bi[1],X+14,Y+44,210);MENU.rects.push([X,Y,236,54,300+i]);});}
-function ctlList(c){if(c.dirty)c.rebuild();const L=c.L,o=[],add=(k,v,t)=>o.push([k,v,t]);
+function ctlList(c){if(c.dirty)c.rebuild();const L=c.L,o=[],add=(k,v,t)=>o.push([k,v,t]),is=craftIssue(c);if(is)add('⚠','⚠',is);
  const drive=L.wheels.some(w=>w.drive)&&L.eng.length,steer=L.wheels.some(w=>w.steer),fc=L.fc.some(p=>c.on(p)),hover=fc&&L.hover,rk=L.thr.some(t=>t.def.sub==='rocket'&&t.bind==='Auto');
  const flies=L.wing.some(w=>w.def.flap||w.bind!=='Auto')||hover||(rk&&fc)||L.thr.some(t=>t.def.sub==='jet'||t.def.sub==='prop')||L.thr.some(t=>['Pitch','Roll','Yaw'].includes(t.bind)||t.def.sub==='rcs');
  if(drive)add('W / S','Left stick ↕','Drive · reverse');if(steer)add('A / D','Left stick ↔','Steer');if(L.wheels.length)add('Space','A','Brake');
@@ -1193,7 +1201,7 @@ function ctlList(c){if(c.dirty)c.rebuild();const L=c.L,o=[],add=(k,v,t)=>o.push(
   add(String(i+1),i<2?(i?'Right':'Left')+' stick click':'Wrist button '+(i+1),'Button '+(i+1)+(c.grp[i]?' (on)':'')+': '+Object.entries(nm).map(([n,k])=>k>1?n+' ×'+k:n).join(', '));}
  add('F','X','Get out');return o;}
 function drawCtl(x,c){const vr=renderer.xr.isPresenting,L=ctlList(c);x.fillStyle='#a6d86b';x.font=F(15,700);x.fillText('HOW TO DRIVE THIS CRAFT',24,92);
- L.slice(0,12).forEach(([k,v,t],i)=>{const Y=110+i*47;x.fillStyle='#17301f';rr(x,16,Y,480,41,10);x.fill();x.fillStyle='#a6d86b';x.font=F(15,700);x.fillText(vr?v:k,30,Y+26,168);x.fillStyle='#eef3ea';x.font=F(15,500);x.fillText(t,206,Y+26,280);});}
+ L.slice(0,12).forEach(([k,v,t],i)=>{const Y=110+i*47;x.fillStyle=k==='⚠'?'#4a3514':'#17301f';rr(x,16,Y,480,41,10);x.fill();if(k==='⚠'){x.fillStyle='#ffd27a';x.font=F(13,600);wrapText(x,t,30,Y+17,452,15,2);return;}x.fillStyle='#a6d86b';x.font=F(15,700);x.fillText(vr?v:k,30,Y+26,168);x.fillStyle='#eef3ea';x.font=F(15,500);x.fillText(t,206,Y+26,280);});}
 let ctlHtml='';function updCtlPanel(){const el=$('ctlc'),c=ctl.craft;if(!c||!showHud||renderer.xr.isPresenting||MENU.open){el.classList.add('hide');return;}
  const h=ctlList(c).map(([k,,t])=>'<div><b>'+k+'</b><span>'+t+'</span></div>').join('');if(h!==ctlHtml){ctlHtml=h;el.innerHTML='<i>Controls</i>'+h;}el.classList.remove('hide');}
 function toolAction(shift){if(!tool)return;
@@ -1216,6 +1224,7 @@ function tryEnter(){let best=null,bd=5.5;camera.getWorldPosition(_c);
  const h=aimPick()||(()=>{aimRay();return pickCraft(ray.o,ray.d,80);})();if(h&&h.c.L&&h.c.L.rc.length){enterCraft(h.c,'rc');return;}
  toast(h?'Add a Pilot seat or RC receiver to control this craft':'Walk up to a seat, or aim at a craft with an RC receiver');}
 function enterCraft(c,m,s){if(c.frozen)launch(c);ctl={craft:c,mode:m,seat:s||null};c.asleep=false;tool=null;toolHint();if(m==='seat'){P.yaw=0;P.pitch=-.08;if(renderer.xr.isPresenting)vrHead=Math.max(.6,camera.position.y);}
+ const is=craftIssue(c);if(is){toast(is);return;}
  toast((m==='rc'?'Remote control. ':'')+(renderer.xr.isPresenting?'Press Y to see this craft\'s controls.':'This craft\'s controls are listed on the left. C camera · F exit'));}
 function exitCraft(){const c=ctl.craft;if(!c)return;if(ctl.mode==='seat'&&ctl.seat){const s=seatWorld(c,ctl.seat,_a),rt=_b.set(1,0,0).applyQuaternion(c.q);rt.y=0;rt.normalize();
   let x=s.x+rt.x*1.6,z=s.z+rt.z*1.6;P.pos.set(x,Math.max(groundAt(x,z),s.y-1.5),z);const fw=_c.set(0,0,-1).applyQuaternion(c.q);P.yaw=Math.atan2(-fw.x,-fw.z);P.pitch=0;P.vel.set(0,0,0);P.fly=false;}
@@ -1223,6 +1232,7 @@ function exitCraft(){const c=ctl.craft;if(!c)return;if(ctl.mode==='seat'&&ctl.se
 function craftInput(dt,vs){const c=ctl.craft;if(!c)return;const k=keys,I=c.inp;let drive=0,steer=0,pitch=0,roll=0,yaw=0,climb=0,brake=0;
  if(renderer.xr.isPresenting&&vs){drive=-vs.ly;steer=vs.lx;pitch=vs.ry;roll=vs.rx;yaw=vs.rg-vs.lg;climb=vs.rt-vs.lt;brake=vs.a?1:0;}
  else if(playing&&!MENU.open){drive=(k.KeyW?1:0)-(k.KeyS?1:0);pitch=(k.KeyS||k.ArrowDown?1:0)-(k.KeyW||k.ArrowUp?1:0);steer=(k.KeyD?1:0)-(k.KeyA?1:0);roll=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0);yaw=(k.KeyE?1:0)-(k.KeyQ?1:0);climb=(k.ShiftLeft||k.ShiftRight?1:0)-(k.ControlLeft||k.ControlRight?1:0);brake=k.Space?1:0;}
+ if((Math.abs(drive)>.5||Math.abs(climb)>.5)&&!c.hinted){const is=craftIssue(c);if(is){c.hinted=1;toast(is);}}
  c.thr=clamp(c.thr+climb*.55*dt,0,1);const sm=(a,b,r)=>a+(b-a)*Math.min(1,dt*r);
  I.drive=sm(I.drive,drive,6);I.steer=sm(I.steer,steer,4);I.pitch=sm(I.pitch,pitch,5);I.roll=sm(I.roll,roll,5);I.yaw=sm(I.yaw,yaw,5);I.climb=climb;I.brake=brake;}
 function placeCamera(dt){const vr=renderer.xr.isPresenting,c=ctl.craft;
@@ -1309,7 +1319,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(!playing)return;const c=e.co
  if(c==='KeyG'){P.fly=!P.fly;P.vel.set(0,0,0);}
  else if(c==='KeyR'){if(tool&&tool.kind==='part'){if(e.shiftKey)tilt=((tilt<0?0:tilt)+1)%3;else rotS=(rotS+1)%4;}else respawn();}
  else if(c==='KeyQ'){tool=null;toolHint();}else if(c==='KeyZ')undo();else if(c==='KeyX')deleteAimed();
- else if(c==='KeyL'){const t=targetCraft();if(t){t.frozen?launch(t):freeze(t);}else toast('Aim at a craft');}
+ else if(c==='KeyL')userLaunch(targetCraft());
  else if(c==='KeyK')recover(targetCraft());
  else if(/^Digit[1-9]$/.test(c)){const it=viewItems()[+c[5]-1];if(it&&(it.kind==='part'||it.kind==='conf'||it.kind==='paint'||it.kind==='del')){tool=it;tilt=-1;rotS=0;toolHint();if(MENU.open)drawMenu();}}
  else if(c==='BracketRight'||c==='BracketLeft'){MENU.cat=(MENU.cat+(c==='BracketRight'?1:6))%7;MENU.pg=0;toast('Category: '+CATN[MENU.cat]);}
@@ -1396,7 +1406,7 @@ async function start(saved){
  renderer.setAnimationLoop(frame);
  prog('Ready. Press Tab in game for the workshop: build cars, bikes, planes, helicopters, rockets, anything.',1);
  $('play').disabled=false;initVR();
- window.__ready=true;window.__g={P,setMode,eye,IT,groundAt,renderer,scene,sun,U,crafts,PRESETS,spawnList,launch,enterCraft,exitCraft,buildCraft,get ctl(){return ctl;},keys,PD,MENU,openWrist,drawMenu,set tool(v){tool=v;},set play(v){playing=v;},set tod(v){tod=v;},set zoom(v){zoom=v;}};
+ window.__ready=true;window.__g={P,setMode,eye,IT,groundAt,renderer,scene,sun,U,crafts,PRESETS,spawnList,launch,enterCraft,exitCraft,buildCraft,get ctl(){return ctl;},keys,PD,MENU,openWrist,drawMenu,set tool(v){tool=v;},get tool(){return tool;},get plc(){return plc;},set play(v){playing=v;},set tod(v){tod=v;},set zoom(v){zoom=v;}};
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
