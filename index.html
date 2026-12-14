@@ -700,19 +700,21 @@ const S1=[1,1,1];
 
 // ---------- part builders (local frame: +Y = mount outward / axis) ----------
 const SKIN_R=.05,SKIN_G=new Map();
-function skinGeo(H,mask){const k=H+'|'+mask;if(SKIN_G.has(k))return SKIN_G.get(k);const h=[.25,H/2,.25],r=SKIN_R,N=8,g=new THREE.BoxGeometry(.5,H,.5,N,N,N),P=g.attributes.position,Nn=g.attributes.normal,v=[0,0,0],c=[0,0,0];
+function skinGeo(sz,mask){const k=sz+'|'+mask;if(SKIN_G.has(k))return SKIN_G.get(k);const h=sz.map(v=>v/2),r=Math.min(SKIN_R,Math.min(...h)*.9),N=8,g=new THREE.BoxGeometry(sz[0],sz[1],sz[2],N,N,N),P=g.attributes.position,Nn=g.attributes.normal,v=[0,0,0],c=[0,0,0];
  const T=(i,hh)=>[-hh,-hh+r*.22,-hh+r*.6,-hh+r,0,hh-r,hh-r*.6,hh-r*.22,hh][i];
  for(let i=0;i<P.count;i++){let l=0;for(let a=0;a<3;a++){const hh=h[a],u=Math.round((P.getComponent(i,a)/hh+1)*N/2);v[a]=T(u,hh);const lo=-hh+(mask>>(2*a+1)&1?0:r),hi=hh-(mask>>(2*a)&1?0:r);c[a]=Math.min(hi,Math.max(lo,v[a]));l+=(v[a]-c[a])**2;}
   l=Math.sqrt(l);if(l>1e-6){for(let a=0;a<3;a++){const d=(v[a]-c[a])/l;P.setComponent(i,a,c[a]+d*r);Nn.setComponent(i,a,d);}}else for(let a=0;a<3;a++)P.setComponent(i,a,v[a]);}
+ if(mask){const I=g.index.array,keep=[];for(const gr of g.groups)if(!(mask>>gr.materialIndex&1))for(let j=gr.start;j<gr.start+gr.count;j++)keep.push(I[j]);g.setIndex(keep);}g.clearGroups();
  SKIN_G.set(k,g);return g;}
 function skinAnc(pt){for(let a=pt;a;a=a.par)if(a.out)return a.par;return null;}
 function skinUpdate(P){const S=P.filter(p=>p.def.skin);if(!S.length)return;const ax=['x','y','z'],_d=new V3(),_iq=new Q4();
- for(const A of S){let cm=0;for(const B of S){if(B===A||B.col!==A.col||skinAnc(B)!==skinAnc(A))continue;
+ for(const A of S){let cm=0;for(const B of S){if(B===A||B.col!==A.col||B.def.skin!==A.def.skin||skinAnc(B)!==skinAnc(A))continue;
    for(let a=0;a<3;a++){const k=ax[a],o1=ax[(a+1)%3],o2=ax[(a+2)%3];if(Math.abs(B.p[o1]-A.p[o1])+A.e[o1]>B.e[o1]+.01||Math.abs(B.p[o2]-A.p[o2])+A.e[o2]>B.e[o2]+.01)continue;
     const g=B.p[k]-A.p[k];if(Math.abs(g-(A.e[k]+B.e[k]))<.01)cm|=1<<(2*a);else if(Math.abs(g+(A.e[k]+B.e[k]))<.01)cm|=1<<(2*a+1);}}
   let lm=0;_iq.copy(A.q).invert();for(let b=0;b<6;b++)if(cm>>b&1){_d.set(0,0,0).setComponent(b>>1,b&1?-1:1).applyQuaternion(_iq);const a=Math.abs(_d.x)>.7?0:Math.abs(_d.y)>.7?1:2;lm|=1<<(2*a+(_d.getComponent(a)<0?1:0));}
-  if(A.skinM!==lm){A.skinM=lm;A.obj.userData.paint[0].geometry=skinGeo(A.def.s[1],lm);}}}
-function blockB(f,H){f('skin',skinGeo(H,0));}
+  if(A.skinM!==lm){A.skinM=lm;A.obj.userData.sk.geometry=skinGeo(A.def.s,lm);}}}
+function blockB(f,H){f('skin',skinGeo([.5,H,.5],0),S0,S0,S1,'sk');}
+const S0=[0,0,0];
 const BLD={
  frame(f){const t=.02,h=.25-t;for(let a=0;a<3;a++)for(const s1 of[-1,1])for(const s2 of[-1,1]){const p=[0,0,0];p[(a+1)%3]=s1*h;p[(a+2)%3]=s2*h;f('paint',cy(t,t,.5-t*2,10),p,a===0?[0,0,D90]:a===2?[D90,0,0]:[0,0,0]);}
   for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1])f('steel',sph(t*1.7,10,8),[x*h,y*h,z*h]);
@@ -789,19 +791,33 @@ const pistonB=L=>f=>{const h=L/2,rl=L*.85+.05;f('paint',cy(.09,.09,L-.08,32),[0,
 const outbB=f=>{f('dsteel',rbox(.2,.08,.26,.012),[0,-.2,.1]);f('steel',cy(.012,.012,.2,8),[0,-.2,.24],[0,0,D90]);f('paint',rbox(.3,.34,.42,.08),[0,.02,.44]);f('black',rbox(.31,.06,.43,.02),[0,.02,.24]);
  f('dsteel',rbox(.11,.15,.86,.03),[0,.02,-.14]);f('dsteel',bx(.26,.2,.015),[0,.04,-.47]);f('dsteel',cy(.05,.04,.26,20),[0,.02,-.6]);f('heat',cy(.02,.02,.05,10),[0,.16,-.6]);
  const ch=r=>lerp(.12,.09,(r-.03)/.15),tw=r=>lerp(.9,.5,(r-.03)/.15);for(let i=0;i<3;i++)f('steel',bladeGeo(.03,.18,ch,tw,.12,4),[0,.17,0],[0,i/3*Math.PI*2,0],S1,'spin');f('steel',cy(.035,.03,.05,16),[0,.17,0],[0,0,0],S1,'spin');};
+const shapeX=(f,sh,w,rot)=>{const g=new THREE.ExtrudeGeometry(sh,{depth:w-.03,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:3,curveSegments:24});g.translate(0,0,-(w-.03)/2);f('skin',g,S0,rot||[0,-D90,0]);};
 Object.assign(BLD,{
+ roundedge(f){const s=new THREE.Shape(),a=.235;s.moveTo(-a,-a);s.lineTo(a,-a);s.absarc(-a,-a,2*a,0,D90,false);s.lineTo(-a,-a);shapeX(f,s,.5);},
+ roundcorner(f){const r=.485,o=.2425,N=24,g=new THREE.SphereGeometry(r,N,N/2,0,D90,0,D90);g.translate(o,-o,-o);f('skin',g);
+  const cap=(pt,n)=>{const P=[],Nn=[];for(let i=0;i<N;i++){const a=[[0,0,0],pt(i/N*D90),pt((i+1)/N*D90)];const e1=new V3().fromArray(a[1]),e2=new V3().fromArray(a[2]),cr=e1.clone().cross(e2);if(cr.dot(n)<0)a.reverse();for(const v of a){P.push(v[0]+o,v[1]-o,v[2]-o);Nn.push(n.x,n.y,n.z);}}
+   const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(P,3));b.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));b.setAttribute('uv',new THREE.Float32BufferAttribute(new Array(P.length/3*2).fill(0),2));const ix=[];for(let i=0;i<P.length/3;i++)ix.push(i);b.setIndex(ix);return b;};
+  f('skin',cap(t=>[0,r*Math.cos(t),r*Math.sin(t)],new V3(1,0,0)));f('skin',cap(t=>[-r*Math.cos(t),0,r*Math.sin(t)],new V3(0,-1,0)));f('skin',cap(t=>[-r*Math.cos(t),r*Math.sin(t),0],new V3(0,0,-1)));},
+ slope2(f){const s=new THREE.Shape();s.moveTo(-.485,-.235);s.lineTo(.485,-.235);s.lineTo(.485,.235);s.closePath();shapeX(f,s,.5);},
+ slopelow(f){const s=new THREE.Shape();s.moveTo(-.235,-.11);s.lineTo(.235,-.11);s.lineTo(.235,.11);s.closePath();shapeX(f,s,.5);},
+ arch(f){const s=new THREE.Shape();s.moveTo(-.485,-.235);s.lineTo(-.41,-.235);s.absarc(0,-.235,.41,Math.PI,0,true);s.lineTo(.485,-.235);s.lineTo(.485,.235);s.lineTo(-.485,.235);s.closePath();shapeX(f,s,.5);
+  const l=new THREE.Shape();l.moveTo(-.4,-.235);l.absarc(0,-.235,.4,Math.PI,0,true);l.absarc(0,-.235,.37,0,Math.PI,false);l.closePath();const g=new THREE.ExtrudeGeometry(l,{depth:.44,bevelEnabled:false,curveSegments:24});g.translate(0,0,-.22);f('black',g,S0,[0,-D90,0]);},
+ glassblock(f){f('glass',skinGeo([.5,.5,.5],0),S0,S0,S1,'sk');},
+ glasshalf(f){f('glass',skinGeo([.5,.25,.5],0),S0,S0,S1,'sk');},
+ glassthin(f){f('glass',skinGeo([.5,.1,.5],0),S0,S0,S1,'sk');},
+ thinhull(f){f('skin',skinGeo([.5,.1,.5],0),S0,S0,S1,'sk');},
+ smallhull(f){f('skin',skinGeo([.25,.25,.25],0),S0,S0,S1,'sk');},
  steerj(f){f('dsteel',rbox(.24,.04,.3,.01),[0,-.105,0]);f('dsteel',bx(.08,.12,.06),[0,-.05,.18]);f('dsteel',bx(.08,.12,.06),[0,-.05,-.18]);f('steel',cy(.02,.02,.46,12),[0,0,0],[D90,0,0]);
   f('paint',cy(.05,.05,.26,16),[0,0,0],[D90,0,0],S1,'piv');f('dsteel',rbox(.24,.04,.3,.01),[0,.105,0],[0,0,0],S1,'piv');f('dsteel',bx(.1,.06,.08),[0,.06,0],[0,0,0],S1,'piv');f('steel',cy(.014,.014,.16,8),[.1,.06,-.1],[0,0,D90],S1,'piv');},
  spring(f){f('dsteel',rbox(.22,.05,.2,.01),[0,-.1,.27]);f('dsteel',rbox(.22,.05,.2,.01),[0,-.1,-.27]);f('steel',cy(.025,.025,.5,12),[0,.02,0],[D90,0,0]);f('black',cy(.04,.04,.28,16),[0,.02,-.08],[D90,0,0]);
   for(let i=0;i<9;i++)f('yellow',tor(.07,.012,6,20),[0,.02,-.22+i*.055]);f('dsteel',rbox(.2,.04,.2,.01),[0,.105,0]);},
  rudder(f){const g=wingGeo(.5,.58,.1,0);g.translate(0,0,.25);f('paint',g,[0,0,0],[0,0,0],S1,'piv');f('steel',cy(.015,.015,.6,8),[0,0,0],[0,0,0],S1,'piv');f('dsteel',bx(.05,.04,.06),[0,-.28,-.23]);},
  foil(f){f('dsteel',rbox(.08,.62,.2,.02),[0,-.04,0]);const g=wingGeo(.35,.96,.1,.04);f('paint',g,[0,.3,0],[0,0,D90]);f('dsteel',rbox(.25,.05,.12,.01),[0,-.33,0]);},
- cockpit(f){f('paint',rbox(1,.16,1.5,.05),[0,-.545,0]);for(const s of[-1,1])f('paint',rbox(.08,.36,1.5,.03),[s*.46,-.33,0]);f('paint',rbox(1,.36,.08,.03),[0,-.33,.71]);
-  f('black',rbox(.84,.3,.22,.04),[0,-.2,-.58],[-.35,0,0]);f('screen',bx(.32,.16,.01),[-.18,-.13,-.52],[-.35,0,0]);f('screen',bx(.22,.16,.01),[.22,-.13,-.52],[-.35,0,0]);
-  f('fabric',rbox(.44,.08,.44,.03),[0,-.39,.2]);f('fabric',rbox(.44,.5,.08,.03),[0,-.13,.43],[.22,0,0]);f('fabric',rbox(.24,.14,.08,.03),[0,.17,.5],[.22,0,0]);f('red',bx(.045,.4,.006),[-.09,-.12,.39],[.22,0,0]);f('red',bx(.045,.4,.006),[.09,-.12,.39],[.22,0,0]);
-  f('black',cy(.02,.02,.3,8),[0,-.3,-.18],[-.2,0,0]);f('black',sph(.035,10,8),[0,-.16,-.22]);
-  f('glass',new THREE.SphereGeometry(1,40,18,0,Math.PI*2,0,Math.PI/2),[0,-.15,0],[0,0,0],[.48,.76,.74]);
-  f('black',tor(1,.022,6,48,Math.PI),[0,-.15,0],[0,0,0],[.48,.76,.74]);f('black',tor(1,.022,6,48,Math.PI),[0,-.15,0],[0,D90,0],[.74,.76,.48]);f('black',tor(1,.03,6,56),[0,-.15,0],[D90,0,0],[.49,.75,1]);},
+ cockpit(f){const C=[0,-.25,0],DS=[.5,1,1];f('paint',rbox(1,.2,2,.06),[0,-.65,0]);for(const x of[-1,1])f('paint',rbox(.08,.32,2,.03),[x*.46,-.41,0]);f('paint',rbox(1,.45,.1,.03),[0,-.33,.95]);f('paint',rbox(1,.3,.25,.04),[0,-.4,-.88]);
+  f('black',rbox(.84,.24,.3,.04),[0,-.2,-.7],[-.4,0,0]);f('screen',bx(.3,.15,.01),[-.18,-.13,-.6],[-.4,0,0]);f('screen',bx(.2,.15,.01),[.2,-.13,-.6],[-.4,0,0]);
+  f('fabric',rbox(.48,.1,.48,.03),[0,-.48,.28]);f('fabric',rbox(.48,.66,.1,.03),[0,-.1,.55],[.18,0,0]);f('fabric',rbox(.28,.18,.1,.03),[0,.34,.63],[.18,0,0]);for(const x of[-.09,.09])f('red',bx(.045,.55,.006),[x,-.1,.49],[.18,0,0]);
+  f('black',cy(.02,.02,.32,8),[0,-.42,-.1],[-.25,0,0]);f('black',sph(.035,10,8),[0,-.27,-.14]);for(const x of[-.12,.12])f('dsteel',rbox(.08,.02,.14,.005),[x,-.52,-.72],[-.5,0,0]);
+  f('glass',new THREE.SphereGeometry(1,48,20,0,Math.PI*2,0,Math.PI/2),C,S0,DS);f('black',tor(1,.025,6,56,Math.PI),[0,-.25,.55],S0,[.418,.835,1]);f('black',tor(1,.025,6,64),C,[D90,0,0],[.5,1,1]);},
  decoupler(f){f('dsteel',rbox(.5,.06,.5,.02),[0,-.045,0]);f('paint',rbox(.46,.05,.46,.02),[0,.05,0]);f('black',bx(.5,.012,.5),[0,.012,0]);for(let i=0;i<8;i++){const a=i/8*Math.PI*2;f('yellow',cy(.016,.016,.1,8),[Math.cos(a)*.2,0,Math.sin(a)*.2]);}},
  magnet(f){f('dsteel',rbox(.5,.07,.5,.02),[0,-.04,0]);f('red',cy(.22,.22,.06,32),[0,.035,0]);f('steel',cy(.15,.15,.065,32),[0,.035,0]);f('black',tor(.185,.012,6,32),[0,.065,0],[D90,0,0]);f('led',bx(.03,.005,.02),[.2,.005,.2]);},
  tank(f){f('paint',lathe([[.001,-.48],[.12,-.47],[.2,-.43],[.235,-.36],[.24,-.3],[.24,.3],[.235,.36],[.2,.43],[.12,.47],[.001,.48]],32),[0,0,0],[D90,0,0]);for(const z of[-.3,.3])f('dsteel',tor(.243,.012,6,32),[0,0,z]);f('brass',cy(.04,.04,.04,16),[0,.25,-.2]);f('dsteel',bx(.3,.03,.8),[0,-.235,0]);},
@@ -846,10 +862,15 @@ const PARTS=[
  {id:'plate',n:'Carbon panel',c:0,m:7,s:[1,.05,1],fill:1,dm:1,spec:'7 kg · 1 × 1 m',desc:'Carbon-fibre sandwich panel for decks, floors and fairings.'},
  {id:'beam',n:'Steel I-beam',c:0,m:14,s:[.1,1,.1],fill:.5,dm:.6,paint:1,spec:'14 kg · 1 m',desc:'Structural beam that sticks out from the face you place it on.'},
  {id:'cone',n:'Nose cone',c:0,m:9,s:[.5,.75,.5],fill:.5,dm:.18,paint:1,spec:'9 kg · Cd 0.18',desc:'Streamlined cap. Cuts drag on noses and tails.'},
+ {id:'roundedge',n:'Rounded edge',c:0,m:19,s:[.5,.5,.5],fill:.79,dm:1,paint:1,spec:'19 kg · R 0.5 m',desc:'Quarter-round block. Curves a bonnet, roof or nose; turn it with R.'},
+ {id:'roundcorner',n:'Rounded corner',c:0,m:13,s:[.5,.5,.5],fill:.52,dm:1,paint:1,spec:'13 kg · R 0.5 m',desc:'One-eighth sphere for rounded body corners.'},
+ {id:'slope2',n:'Long slope',c:0,m:24,s:[.5,.5,1],fill:.5,dm:1,paint:1,spec:'24 kg · 1:2 ramp',desc:'Gentle 1 m slope for windscreens, noses and tails.'},
+ {id:'slopelow',n:'Low slope',c:0,m:6,s:[.5,.25,.5],fill:.5,dm:1,paint:1,spec:'6 kg · 25 cm ramp',desc:'Low ramp for spoilers and sills.'},
+ {id:'arch',n:'Wheel arch',c:0,m:14,s:[.5,.5,1],fill:.4,dm:1,paint:1,spec:'14 kg · fits Ø0.8 m wheels',desc:'Fender over a wheel. Place it beside the body above a wheel.'},
  {id:'wedge',n:'Wedge',c:0,m:12,s:[.5,.5,.5],fill:.5,dm:1,paint:1,spec:'12 kg · ramp',desc:'Sloped block. Its slope makes real lift or downforce in air and water. Flip it under a bow to plane.'},
  {id:'pontoon',n:'Float pontoon',c:0,m:18,s:[.5,.5,1.5],fill:.9,dm:.32,paint:1,spec:'18 kg · 340 L',desc:'Sealed float that adds about 330 kg of buoyancy.'},
  {id:'ballast',n:'Lead ballast',c:0,m:170,s:[.25,.25,.25],fill:1,dm:1,spec:'170 kg',desc:'Dense lead block for moving the centre of mass.'},
- {id:'canopy',n:'Cockpit canopy',c:0,m:20,s:[.5,.5,1],fill:.8,dm:.3,spec:'20 kg · acrylic',desc:'Clear bubble canopy. Streamlines the cockpit.'},
+ {id:'canopy',n:'Cockpit canopy',c:0,m:20,s:[.5,.5,1],fill:.8,dm:.3,spec:'20 kg · acrylic',desc:'Small streamlining bubble for in front of a seat. Too small to sit in: use the Glass cockpit for that.'},
  {id:'bikew',n:'Bicycle wheel 700c',c:1,m:2.2,s:[.68,.05,.68],kind:'wheel',r:.34,grip:.95,brake:350,I:.13,trav:.12,spec:'2.2 kg · Ø0.68 m',desc:'Light spoked wheel. Pair it with a gyro for bikes.'},
  {id:'roadw',n:'Road wheel 225/45 R17',c:1,m:22,s:[.66,.24,.66],kind:'wheel',r:.33,grip:1.0,brake:2600,I:1.1,trav:.2,spec:'22 kg · Ø0.66 m',desc:'Alloy wheel and sport tyre with disc brake.'},
  {id:'offw',n:'Off-road tyre 35 in',c:1,m:40,s:[.9,.32,.9],kind:'wheel',r:.45,grip:.95,brake:3600,I:3.2,trav:.3,spec:'40 kg · Ø0.9 m',desc:'Mud-terrain tyre with long-travel suspension.'},
@@ -883,7 +904,7 @@ const PARTS=[
  {id:'rc',n:'RC receiver',c:4,m:1,s:[.25,.25,.25],kind:'rc',spec:'1 kg · 2.4 GHz',desc:'Lets you control the craft from outside it.'},
  {id:'gyro',n:'Gyro stabilizer',c:4,m:35,s:[.5,.25,.5],kind:'gyro',Tq:5000,spec:'35 kg · 5 kN·m',desc:'Keeps the craft level and leans bikes into turns.'},
  {id:'fc',n:'Flight computer',c:4,m:3,s:[.25,.1,.25],kind:'fc',spec:'3 kg · autopilot',desc:'Holds attitude, hovers rotorcraft and steers rocket gimbals.'},
- {id:'cockpit',n:'Glass cockpit',c:4,m:95,s:[1,1.25,1.5],kind:'seat',up:1,eye:[0,.33,.12],fill:.9,dm:.3,spec:'95 kg · closed bubble',desc:'A seat inside a full glass canopy with an instrument panel. Walk up and press F (VR: X) to climb in.'},
+ {id:'cockpit',n:'Glass cockpit',c:4,m:120,s:[1,1.5,2],kind:'seat',up:1,eye:[0,.35,.32],fill:.9,dm:.3,paint:1,spec:'120 kg · 1 × 1.5 × 2 m, fits an adult',desc:'A seat inside a full glass canopy with an instrument panel. Walk up and press F (VR: X) to climb in.'},
  {id:'decoupler',n:'Stage decoupler',c:6,m:12,s:[.5,.15,.5],kind:'decoupler',spec:'12 kg · explosive bolts',desc:'Splits off everything placed on its top face when its button is pressed (default 3). Put your seat on the part you keep flying.'},
  {id:'magnet',n:'Electromagnet grabber',c:6,m:30,s:[.5,.15,.5],kind:'magnet',spec:'30 kg · grabs crafts',desc:'Grabs the craft touching its face while its button is on (default 2) and lets go when it is off. Use it as a tow hitch or crane hook.'},
  {id:'altsens',n:'Altitude sensor',c:6,m:.5,s:[.25,.1,.25],kind:'sensor',sub:'alt',th:60,kw:.002,spec:'trips below 60 m falling',desc:'Presses its button while the craft falls below 60 m. Default button 4, so it opens parachutes by itself.'},
@@ -896,6 +917,11 @@ const PARTS=[
  {id:'bearing',n:'Slewing bearing',c:5,m:18,s:[.5,.25,.5],kind:'joint',sub:'bearing',spd:1.05,spec:'18 kg · 360° · 60°/s',desc:'Turntable. Parts on its top face turn round. Group 3 spins it by default.'},
  {id:'piston',n:'Hydraulic piston 0.5 m',c:5,m:9,s:[.25,.5,.25],kind:'joint',sub:'piston',max:.4,spd:.3,spec:'9 kg · 0.4 m stroke',desc:'Pushes parts on its end face outward. Group 2 by default.'},
  {id:'piston2',n:'Hydraulic piston 1 m',c:5,m:16,s:[.25,1,.25],kind:'joint',sub:'piston',max:.8,spd:.3,spec:'16 kg · 0.8 m stroke',desc:'Long-stroke ram for lifts and booms. Group 2 by default.'},
+ {id:'thinhull',n:'Thin body panel',c:5,m:5,s:[.5,.1,.5],fill:1,dm:1,paint:1,skin:1,spec:'5 kg · 10 cm thick',desc:'Thin body panel for skins, floors, roofs and doors. Joins smoothly with touching panels of the same colour.'},
+ {id:'smallhull',n:'Small body block',c:5,m:3,s:[.25,.25,.25],fill:1,dm:1,paint:1,skin:1,spec:'3 kg · 25 cm cube',desc:'Quarter-size body block for fine detail. Joins smoothly with touching blocks of the same colour.'},
+ {id:'glassblock',n:'Glass block',c:6,m:22,s:[.5,.5,.5],fill:1,dm:.5,skin:2,spec:'22 kg · 6 mm glass box',desc:'Sealed glass box. Glass blocks that touch join into one clear volume with no inner walls.'},
+ {id:'glasshalf',n:'Half glass block',c:6,m:12,s:[.5,.25,.5],fill:1,dm:.5,skin:2,spec:'12 kg · 6 mm glass',desc:'Half-height glass block. Joins with touching glass blocks.'},
+ {id:'glassthin',n:'Glass sheet 0.5 m',c:6,m:5,s:[.5,.1,.5],fill:1,dm:.5,skin:2,spec:'5 kg · double glazed',desc:'Thin glass block for windows and windscreens. Joins with touching glass blocks.'},
  {id:'halfhull',n:'Half body block',c:5,m:12,s:[.5,.25,.5],fill:1,dm:1,paint:1,skin:1,spec:'12 kg · sealed',desc:'Half-height body block for steps and thin decks. Joins smoothly with touching blocks of the same colour.'},
  {id:'node',n:'Connector node',c:5,m:4,s:[.25,.25,.25],fill:.3,dm:.5,spec:'4 kg · 25 cm',desc:'Small steel block for fine-grid joins between parts.'},
  {id:'tube',n:'Steel tube 2 m',c:5,m:12,s:[.1,2,.1],fill:.6,dm:.6,paint:1,spec:'12 kg · Ø80 mm',desc:'Long round tube for arms, booms and masts.'},
@@ -907,7 +933,7 @@ const PD={};PARTS.forEach(d=>PD[d.id]=d);
 [['v8','fu',.022],['jet','fu',.47],['prop','fu',.012],['rotor','fu',.04],['outboard','fu',.005],['emotor','kw',150],['duct','kw',25],['lamp','kw',.05],['gyro','kw',.3],['fc','kw',.05]].forEach(([i,k,v])=>PD[i][k]=v);
 const TPL={};for(const d of PARTS){const f=TB();BLD[d.id](f);TPL[d.id]=f.done();}
 function makePart(def,col){const root=new THREE.Group(),pv=new THREE.Group(),spn=new THREE.Group();pv.add(spn);if(def.piv)pv.position.fromArray(def.piv);let used=false;root.userData.paint=[];
- for(const e of TPL[def.id]){const sk=e.key==='skin',mat=sk?skinM[col]:e.key==='paint'?paintM[col]:PM[e.key],m=new THREE.Mesh(e.geo,mat);m.castShadow=!mat.transparent;m.receiveShadow=true;if(sk||e.key==='paint'){m.userData.skin=sk;root.userData.paint.push(m);}
+ for(const e of TPL[def.id]){const sk=e.key==='skin',mat=sk?skinM[col]:e.key==='paint'?paintM[col]:PM[e.key],m=new THREE.Mesh(e.geo,mat);m.castShadow=!mat.transparent;m.receiveShadow=true;if(sk||e.key==='paint'){m.userData.skin=sk;root.userData.paint.push(m);}if(e.sub==='sk')root.userData.sk=m;
   if(e.sub==='spin'){spn.add(m);used=true;}else if(e.sub==='piv'){pv.add(m);used=true;}else root.add(m);}
  if(used)root.add(pv);if(def.kind==='chute')pv.visible=false;root.userData.pv=pv;root.userData.sp=spn;return root;}
 const flameMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:U.uTime,uK:{value:1}},
@@ -1142,7 +1168,7 @@ const AXV2={'+x':[1,0,0],'-x':[-1,0,0],'+y':[0,1,0],'-y':[0,-1,0],'+z':[0,0,1],'
 // ---------- presets ----------
 const PRESETS={
  Car(){const a=[];for(const x of[-.5,0,.5]){for(let z=-1.75;z<1.8;z+=.5)a.push(['hull',x,0,z,'+y','+z',1]);a.push(['wedge',x,0,-2.25,'+y','+z',1]);}
-  a.push(['v8',0,.525,-1.4,'+y','+z'],['canopy',0,.5,-.5,'+y','+z'],['seat',0,.5,.25,'+y','+z'],['hull',-.5,.5,1.25,'+y','+z',1],['hull',0,.5,1.25,'+y','+z',1],['hull',.5,.5,1.25,'+y','+z',1],['halfhull',-.5,.375,1.75,'+y','+z',1],['halfhull',0,.375,1.75,'+y','+z',1],['halfhull',.5,.375,1.75,'+y','+z',1]);
+  a.push(['v8',0,.525,-1.4,'+y','+z'],['cockpit',0,1,-.05,'+y','+z',1],['hull',-.5,.5,1.25,'+y','+z',1],['hull',0,.5,1.25,'+y','+z',1],['hull',.5,.5,1.25,'+y','+z',1],['halfhull',-.5,.375,1.75,'+y','+z',1],['halfhull',0,.375,1.75,'+y','+z',1],['halfhull',.5,.375,1.75,'+y','+z',1]);
   for(const x of[-1,1])for(const z of[-1.25,1.25])a.push(['roadw',x*.87,0,z,x>0?'+x':'-x','+z']);return a;},
  Bike(){return[['hull',0,.35,-.5,'+y','+z',5],['hull',0,.35,0,'+y','+z',5],['hull',0,.35,.5,'+y','+z',5],['emotor',0,-.05,0,'+y','+z'],['gyro',0,.725,-.5,'+y','+z'],['seat',0,.85,.25,'+y','+z'],['bikew',0,0,-1.1,'+x','+z'],['bikew',0,0,1.1,'+x','+z']];},
  Helicopter(){const a=[];for(const x of[-.25,.25]){for(const z of[-.75,-.25,.25,.75])a.push(['hull',x,0,z,'+y','+z',3]);for(const z of[.25,.75])a.push(['hull',x,.5,z,'+y','+z',3]);a.push(['cone',x,0,-1.375,'-z','+y',3]);}
