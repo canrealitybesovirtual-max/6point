@@ -653,6 +653,16 @@ const PM={steel:std({color:0xa3a8ad,metalness:1,roughness:.3}),dsteel:std({color
  screen:std({color:0x000000,emissive:0xffffff,emissiveMap:scrT,emissiveIntensity:1.4}),led:std({color:0x000000,emissive:0x34ff7a,emissiveIntensity:3})};
 const PAINTS=[0xe8e8e3,0xb3121b,0x1c4fa0,0xe8a615,0x2f7d3a,0x1b1c1f,0xdd5a1c,0x9aa0a6],PAINTN=['White','Red','Blue','Yellow','Green','Black','Orange','Silver'];
 const paintM=PAINTS.map(c=>phys({color:c,metalness:.3,roughness:.36,clearcoat:1,clearcoatRoughness:.06}));
+function hNormal(N,hf,k){const c=cv(N,N),x=c.getContext('2d'),im=x.createImageData(N,N),H=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++)H[j*N+i]=hf(i,j);
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const dx=(H[j*N+(i+1)%N]-H[j*N+(i+N-1)%N])*k,dy=(H[((j+1)%N)*N+i]-H[((j+N-1)%N)*N+i])*k,l=Math.hypot(dx,dy,1),o=(j*N+i)*4;im.data[o]=(-dx/l*.5+.5)*255;im.data[o+1]=(dy/l*.5+.5)*255;im.data[o+2]=(1/l*.5+.5)*255;im.data[o+3]=255;}
+ x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;}
+const vn=(i,j,f)=>{const h=(a,b)=>{let n=Math.imul(a*f%(f*64)+7,374761393)^Math.imul(b*f%(f*64)+3,668265263);n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967295;};return h(i,j);};
+const panelN=hNormal(256,(i,j)=>{const si=Math.min(i,255-i),sj=Math.min(j,255-j),seam=Math.min(si,sj);let h=seam<2?-1.2:seam<4?-.4:0;
+ const ri=(si>=6&&si<=11),rj=(sj>=6&&sj<=11);if((ri&&Math.abs((j%26)-13)<3.2)||(rj&&Math.abs((i%26)-13)<3.2)){const dd=ri?Math.hypot(si-8.5,(j%26)-13):Math.hypot(sj-8.5,(i%26)-13);if(dd<3.2)h+=Math.cos(dd/3.2*1.57)*1.1;}
+ return h+(vn(i>>2,j>>2,1)-.5)*.12;},1.4);
+const brushN=hNormal(256,(i,j)=>(vn(i>>4,j,3)-.5)*.6+(vn(i>>1,j>>1,5)-.5)*.1,1.2);
+for(const m of paintM){m.normalMap=panelN;m.normalScale.set(.55,.55);m.normalMap.repeat.set(2,2);}
+for(const k of['steel','dsteel','alu']){PM[k].normalMap=brushN;PM[k].normalScale.set(.35,.35);}
 const allPM=[...Object.values(PM),...paintM];allPM.forEach(m=>m.envMapIntensity=0.75);
 
 // ---------- geometry helpers ----------
@@ -689,12 +699,16 @@ function TB(){const L=new Map(),m4=new M4(),q=new Q4(),e=new THREE.Euler();
 const S1=[1,1,1];
 
 // ---------- part builders (local frame: +Y = mount outward / axis) ----------
+function blockB(f,H){const W=.5,hh=H/2,t=.035,ri=.0075;f('paint',rbox(W-.01,H-.01,W-.01,.012));
+ const rail=(len,p,ax)=>f('alu',rbox(ax===0?len:t,ax===1?len:t,ax===2?len:t,.006),p);
+ for(const a of[-1,1])for(const b of[-1,1]){rail(W,[0,a*(hh-t/2),b*(W/2-t/2)],0);rail(W,[a*(W/2-t/2),b*(hh-t/2),0],2);rail(H,[a*(W/2-t/2),0,b*(W/2-t/2)],1);}
+ const rv=cy(ri,ri,.004,6);for(const a of[-1,1])for(const b of[-1,1])for(const u of[-.15,0,.15]){f('steel',rv,[u,a*hh,b*(W/2-t/2)]);f('steel',rv,[a*(W/2-t/2),b*hh,u]);if(H>.3){f('steel',rv,[a*(W/2),u*H/.5,b*(W/2-t/2)],[0,0,D90]);f('steel',rv,[b*(W/2-t/2),u*H/.5,a*W/2],[D90,0,0]);}}}
 const BLD={
  frame(f){const t=.02,h=.25-t;for(let a=0;a<3;a++)for(const s1 of[-1,1])for(const s2 of[-1,1]){const p=[0,0,0];p[(a+1)%3]=s1*h;p[(a+2)%3]=s2*h;f('paint',cy(t,t,.5-t*2,10),p,a===0?[0,0,D90]:a===2?[D90,0,0]:[0,0,0]);}
   for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1])f('steel',sph(t*1.7,10,8),[x*h,y*h,z*h]);
   for(const s of[-1,1]){f('paint',cy(t*.7,t*.7,Math.SQRT2*2*h-.04,8),[s*h,0,0],[s*Math.PI/4,0,0]);f('paint',cy(t*.7,t*.7,Math.SQRT2*2*h-.04,8),[0,0,s*h],[0,0,s*Math.PI/4]);}},
- hull(f){f('paint',rbox(.5,.5,.5,.025));for(let a=0;a<3;a++)for(const s of[-1,1])for(const u of[-1,1])for(const v of[-1,1]){const p=[0,0,0];p[a]=s*.25;p[(a+1)%3]=u*.205;p[(a+2)%3]=v*.205;f('steel',sph(.009,6,4),p);}},
- plate(f){f('carbon',rbox(1,.05,1,.012));},
+ hull(f){blockB(f,.5);},
+ plate(f){f('carbon',rbox(.97,.04,.97,.01));for(const s of[-1,1]){f('alu',rbox(1,.05,.025,.006),[0,0,s*.4875]);f('alu',rbox(.025,.05,1,.006),[s*.4875,0,0]);}for(const a of[-1,1])for(const b of[-1,1])f('steel',cy(.012,.012,.054,6),[a*.44,0,b*.44]);},
  beam(f){const s=new THREE.Shape(),w=.05,tf=.009,tw=.006;[[-w,-w],[w,-w],[w,-w+tf],[tw,-w+tf],[tw,w-tf],[w,w-tf],[w,w],[-w,w],[-w,w-tf],[-tw,w-tf],[-tw,-w+tf],[-w,-w+tf]].forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));
   const g=new THREE.ExtrudeGeometry(s,{depth:.96,bevelEnabled:false});g.translate(0,0,-.48);f('paint',g,[0,0,0],[-D90,0,0]);
   for(const y of[-.49,.49]){f('steel',bx(.1,.02,.1),[0,y,0]);for(const x of[-1,1])for(const z of[-1,1])f('steel',cy(.008,.008,.03,6),[x*.032,y,z*.032]);}},
@@ -786,7 +800,7 @@ Object.assign(BLD,{
  chute(f){f('paint',cy(.17,.17,.24,32),[0,-.03,0]);f('orange',cy(.175,.175,.05,32),[0,.115,0]);f('dsteel',cy(.18,.18,.02,32),[0,-.14,0]);f('white',bx(.04,.02,.12),[0,.15,0]);
   f('chute',new THREE.SphereGeometry(5.5,32,10,0,Math.PI*2,0,Math.PI*.42),[0,7,0],[0,0,0],[1,.7,1],'piv');for(let i=0;i<16;i++){const a=i/16*Math.PI*2;f.rod('white',[0,.15,0],[Math.cos(a)*5.28,7.96,Math.sin(a)*5.28],.008,'piv',4);}},
  lamp(f){f('black',cy(.11,.12,.14,28),[0,-.04,0]);f('steel',tor(.105,.012,8,28),[0,.03,0],[D90,0,0]);f('dsteel',bx(.06,.04,.1),[0,-.1,0]);f('lens',cy(.098,.098,.02,28),[0,.03,0],[0,0,0],S1,'piv');},
- halfhull(f){f('paint',rbox(.5,.25,.5,.025));for(const s of[-1,1])for(const u of[-1,1]){f('steel',sph(.009,6,4),[s*.205,.125,u*.205]);f('steel',sph(.009,6,4),[s*.205,-.125,u*.205]);}},
+ halfhull(f){blockB(f,.25);},
  skid(f){f('steel',cy(.035,.035,1.7,14),[0,.15,.1],[D90,0,0]);f('steel',tor(.15,.035,10,16,D90),[0,0,-.75],[0,D90,0]);f('dsteel',sph(.036,10,8),[0,.15,.95]);
   for(const z of[-.45,.55]){f.rod('dsteel',[0,-.2,z],[0,.15,z],.03,'',10);f('dsteel',bx(.12,.03,.12),[0,-.185,z]);}},
  hinge(f){f('dsteel',rbox(.5,.04,.5,.01),[0,-.105,0]);for(const x of[-.19,.19]){f('dsteel',bx(.06,.1,.2),[x,-.05,0]);f('dsteel',cy(.1,.1,.06,28),[x,0,0],[0,0,D90]);}
@@ -800,7 +814,7 @@ Object.assign(BLD,{
  piston:pistonB(.5),piston2:pistonB(1),
  node(f){f('dsteel',rbox(.21,.21,.21,.025));for(let a=0;a<3;a++)for(const sg of[-1,1]){const p=[0,0,0];p[a]=sg*.115;f('steel',cy(.05,.05,.02,20),p,a===0?[0,0,D90]:a===2?[D90,0,0]:[0,0,0]);p[a]=sg*.126;f('black',cy(.018,.018,.002,12),p,a===0?[0,0,D90]:a===2?[D90,0,0]:[0,0,0]);}},
  tube(f){f('paint',cy(.04,.04,1.94,20));for(const y of[-.985,.985]){f('steel',bx(.1,.03,.1),[0,y,0]);for(const x of[-1,1])for(const z of[-1,1])f('steel',cy(.007,.007,.034,6),[x*.034,y,z*.034]);}},
- plate5(f){f('carbon',rbox(.5,.05,.5,.012));}});
+ plate5(f){f('carbon',rbox(.47,.04,.47,.01));for(const s of[-1,1]){f('alu',rbox(.5,.05,.025,.006),[0,0,s*.2375]);f('alu',rbox(.025,.05,.5,.006),[s*.2375,0,0]);}for(const a of[-1,1])for(const b of[-1,1])f('steel',cy(.01,.01,.054,6),[a*.2,0,b*.2]);}});
 // ---------- part catalogue (real-world specs) ----------
 const PARTS=[
  {id:'frame',n:'Steel space frame',c:0,m:16,s:[.5,.5,.5],fill:.08,dm:.25,paint:1,spec:'16 kg · 4130 tube',desc:'Welded chromoly cage. Light and stiff; air flows through it.'},
@@ -1117,7 +1131,7 @@ function updEnv(){if(Math.abs(tod-envTod)<.2&&envRT)return;envTod=tod;const old=
 // ---------- icons ----------
 const iconRT=new THREE.WebGLRenderTarget(256,256),iconScene=new THREE.Scene(),iconCam=new THREE.PerspectiveCamera(28,1,.05,400);
 iconScene.add(new THREE.HemisphereLight(0xdfe8ff,0x40382c,1.3));{const l=new THREE.DirectionalLight(0xffffff,2.6);l.position.set(3,5,4);iconScene.add(l);}
-function iconOf(obj){iconScene.add(obj);obj.updateMatrixWorld(true);const sp=new THREE.Box3().setFromObject(obj).getBoundingSphere(new THREE.Sphere()),d=sp.radius/Math.sin(14*Math.PI/180);
+function iconOf(obj){iconScene.add(obj);obj.updateMatrixWorld(true);const bb=new THREE.Box3();obj.traverseVisible(m=>{if(m.isMesh)bb.expandByObject(m);});const sp=bb.getBoundingSphere(new THREE.Sphere()),d=sp.radius/Math.sin(14*Math.PI/180);
  iconCam.position.copy(sp.center).add(new V3(.62,.5,.62).normalize().multiplyScalar(d));iconCam.lookAt(sp.center);
  const cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();renderer.setRenderTarget(iconRT);renderer.setClearColor(0,0);renderer.clear();renderer.render(iconScene,iconCam);
  const buf=new Uint8Array(256*256*4);renderer.readRenderTargetPixels(iconRT,0,0,256,256,buf);renderer.setRenderTarget(null);renderer.setClearColor(cc,ca);iconScene.remove(obj);
