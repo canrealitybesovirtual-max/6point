@@ -628,7 +628,7 @@ function foot(){if(!AC)return;const F={grass:[1400,0.9,0.16],sand:[700,0.7,0.2],
 const V3=THREE.Vector3,Q4=THREE.Quaternion,M3=THREE.Matrix3,M4=THREE.Matrix4,V2=THREE.Vector2,D90=Math.PI/2;
 const GRAV=9.81,GRID=0.25,HSTEP=1/120;
 const _a=new V3(),_b=new V3(),_c=new V3(),_p=new V3(),_r=new V3(),_r2=new V3(),_vp=new V3(),_aw=new V3(),_t=new V3(),_t2=new V3(),_f=new V3(),_n=new V3(),_s=new V3(),_vv=new V3(),_l=new V3(),_u=new V3(),_A=new V3(),_cp=new V3(),_gn=new V3(),_fw=new V3(),_sd=new V3(),_vc=new V3(),_lw=new V3(),_o=new V3(),_d2=new V3(),_e=new V3(),_wc=new V3(),_ec=new V3();
-const ONE3=new V3(1,1,1),_jl=new M4(),_jb=new M4(),_jsc=new V3(),JAUTO={hinge:'Group 1',piston:'Group 2',bearing:'Group 3'};
+const _su=new V3(),ONE3=new V3(1,1,1),_jl=new M4(),_jb=new M4(),_jsc=new V3(),JAUTO={hinge:'Group 1',piston:'Group 2',bearing:'Group 3'};
 function jointL(j,o){const v=j.st.j,s=j.def.sub;return s==='hinge'?o.makeRotationX(v):s==='bearing'?o.makeRotationY(v):o.makeTranslation(0,v,0);}
 const _q=new Q4(),_q2=new Q4(),_qd=new Q4(),_qi=new Q4(),_m4=new M4(),_m3=new M3(),_eu=new THREE.Euler(),Fv=new V3(),Tv=new V3();
 const AXV={x:new V3(1,0,0),y:new V3(0,1,0),z:new V3(0,0,1)};
@@ -823,7 +823,7 @@ const PARTS=[
  {id:'wing2',n:'Wing 2.5 m',c:3,m:36,s:[.14,2.5,1.25],kind:'wing',S:3.1,a0:.07,ar:7,paint:1,spec:'36 kg · 3.1 m²',desc:'Tapered, swept wing panel.'},
  {id:'flap',n:'Control surface',c:3,m:6,s:[.06,1,.5],kind:'wing',S:.5,a0:0,ar:4,flap:.42,paint:1,tilt:1,piv:[0,0,-.25],spec:'6 kg · ±24°',desc:'Works out on its own whether it is an aileron, elevator or rudder.'},
  {id:'fin',n:'Tail fin',c:3,m:9,s:[.08,1,1],kind:'wing',S:.75,a0:0,ar:3,paint:1,spec:'9 kg · 0.75 m²',desc:'Symmetric stabiliser for tails and rocket fins.'},
- {id:'seat',n:'Pilot seat',c:4,m:16,s:[.5,.5,.5],kind:'seat',up:1,spec:'16 kg · 4-point harness',desc:'Sit here to drive or fly. Always upright and facing the front of the craft. Walk up and press F (VR: X).'},
+ {id:'seat',n:'Pilot seat',c:4,m:16,s:[.5,.5,.5],kind:'seat',up:1,spec:'16 kg · 4-point harness',desc:'Sit here to drive or fly. R (VR: grip) turns it; the way it faces becomes the front of the craft. Walk up and press F (VR: X).'},
  {id:'rc',n:'RC receiver',c:4,m:1,s:[.25,.25,.25],kind:'rc',spec:'1 kg · 2.4 GHz',desc:'Lets you control the craft from outside it.'},
  {id:'gyro',n:'Gyro stabilizer',c:4,m:35,s:[.5,.25,.5],kind:'gyro',Tq:5000,spec:'35 kg · 5 kN·m',desc:'Keeps the craft level and leans bikes into turns.'},
  {id:'fc',n:'Flight computer',c:4,m:3,s:[.25,.1,.25],kind:'fc',spec:'3 kg · autopilot',desc:'Holds attitude, hovers rotorcraft and steers rocket gimbals.'},
@@ -904,7 +904,7 @@ class Craft{
     const cov=n=>{const pr=pt.p.clone().addScaledVector(n,Math.abs(n.x)*pt.e.x+Math.abs(n.y)*pt.e.y+Math.abs(n.z)*pt.e.z+.03);return P.some(o=>o!==pt&&Math.abs(pr.x-o.p.x)<o.e.x&&Math.abs(pr.y-o.p.y)<o.e.y&&Math.abs(pr.z-o.p.z)<o.e.z);};
     const FL=d.id==='wedge'?[[0,-1,0,.25],[0,0,1,.25],[1,0,0,.125],[-1,0,0,.125],[0,.7071,-.7071,.3536]]:[[1,0,0,d.s[1]*d.s[2]],[-1,0,0,d.s[1]*d.s[2]],[0,1,0,d.s[0]*d.s[2]],[0,-1,0,d.s[0]*d.s[2]],[0,0,1,d.s[0]*d.s[1]],[0,0,-1,d.s[0]*d.s[1]]];
     for(const f of FL){const n=new V3(f[0],f[1],f[2]).applyQuaternion(pt.q),ax=Math.max(Math.abs(n.x),Math.abs(n.y),Math.abs(n.z))>.99;if(ax)n.round();const A=ax&&cov(n)?0:f[3];if(A){pt.faces.push({n,A});pt.Atot+=A;}}}}
-  const lifts=L.thr.filter(t=>t.lift);L.hover=lifts.length>0;
+  const lifts=L.thr.filter(t=>t.lift);L.hover=lifts.length>0;L.multi=lifts.length>1;
   for(const t of L.thr)t.spin=t.inv?-1:1;
   if(lifts.length>1)lifts.sort((a,b)=>Math.atan2(a.rc.z,a.rc.x)-Math.atan2(b.rc.z,b.rc.x)).forEach((t,i)=>t.spin=(i%2?-1:1)*(t.inv?-1:1));
   for(const t of L.thr){const tq=new V3().crossVectors(t.rc,t.a).addScaledVector(t.a,-t.spin*(t.def.kq||0));t.tq=tq.length()>.04?tq.normalize():null;t.rh=t.rc.length()>.1?t.rc.clone().normalize():null;}
@@ -923,7 +923,7 @@ class Craft{
   this.updR();this.IwI.copy(R).multiply(this.IbI).multiply(this.Rt);Fv.set(0,-GRAV*this.m,0);Tv.set(0,0,0);
   const wc=_wc.copy(this.w).applyMatrix3(this.Rt),u=this.u.set(I.pitch,-I.yaw,-I.roll);
   const fcOn=L.fc.some(p=>this.on(p)),gyOn=L.gyro.filter(p=>this.on(p));
-  if(fcOn)this.autopilot(u,wc,h);
+  if(fcOn)this.autopilot(u,wc,h);else u.set(clamp(1.6*(I.pitch*1.1-wc.x),-1,1),clamp(1.6*(-I.yaw*.75+this.coordYaw()-wc.y),-1,1),clamp(1.6*(-I.roll*2-wc.z),-1,1));
   // ---- hover throttle (flight computer holds vertical speed)
   let thrH=this.thr;if(fcOn&&L.hover){let cap=0;for(const t of L.thr)if(t.lift)cap+=t.def.Tm*Math.max(0,_a.copy(t.a).applyMatrix3(R).y)*rho(this.x.y)/1.225;
    const hov=clamp(this.m*GRAV/Math.max(cap,1),.02,1),vzT=I.climb*5;this.vzI=clamp(this.vzI+(vzT-this.v.y)*h*.35,-.35,.35);thrH=clamp(hov+.13*(vzT-this.v.y)+this.vzI,0,1);}
@@ -937,7 +937,7 @@ class Craft{
   for(const t of L.thr){const d=t.def,st=t.st,b=t.bind;let base=0,dif=0;
    if(b==='Off'){}else if(b.startsWith('Group')){base=this.grp[+b[6]-1]?1:0;if(d.sub==='rocket'&&base&&st.fuel>0)st.burn=true;}
    else if(b==='Throttle')base=this.thr;else if(b==='Pitch'||b==='Roll'||b==='Yaw')dif=(b==='Pitch'?I.pitch:b==='Roll'?I.roll:I.yaw)*(t.inv?-1:1);
-   else{if(d.sub==='rocket')base=st.burn?1:0;else if(!d.ctrl)base=t.lift&&fcOn?thrH:this.thr;if(t.tq&&d.sub!=='rocket')dif=t.tq.dot(u)*(d.ctrl?1:d.sub==='jet'?.12:d.sub==='prop'?.25:.32);}
+   else{if(d.sub==='rocket')base=st.burn?1:0;else if(!d.ctrl)base=t.lift&&fcOn?thrH:this.thr;if(t.tq&&d.sub!=='rocket')dif=t.tq.dot(u)*(d.ctrl?1:d.sub==='jet'?.12:d.sub==='prop'?.25:.32);if(t.lift&&L.multi&&d.kq)dif-=t.spin*u.y*.3;}
    const cmd=d.sub==='rcs'?clamp(base+dif,0,1):(d.ctrl||b==='Pitch'||b==='Roll'||b==='Yaw')?clamp(base+dif,-1,1):clamp(base+dif,0,1);
    st.sp+=(cmd-st.sp)*Math.min(1,h*({prop:2.5,rotor:4,tail:8,duct:7,jet:.35,rocket:20,marine:3,rcs:20}[d.sub]));
    const pw=this.toWorld(t.p,_p),r=_r.subVectors(pw,this.x),vp=_vp.crossVectors(this.w,r).add(this.v),aW=_aw.copy(t.a).applyMatrix3(R),rr=rho(pw.y),wet=pw.y<0;let Tn=0;
@@ -948,13 +948,14 @@ class Craft{
    else if(d.sub==='rocket'){if(st.burn&&st.fuel>0){Tn=d.Tm*(1+.12*(1-rr/1.225));st.fuel=Math.max(0,st.fuel-d.Tm/(d.isp*GRAV)*h);this.massT+=h;}else st.burn=false;}
    else{let ge=1;if(t.lift){const hg=pw.y-Math.max(groundAt(pw.x,pw.z),0);ge=1+.25*Math.max(0,1-hg/(2*d.R));}Tn=d.Tm*st.sp*rr/1.225*ge*(wet?.15:1);}
    if((d.sub==='rotor'||d.sub==='rocket')&&t.rh&&b==='Auto'&&Tn)aW.add(_t.crossVectors(u,t.rh).multiplyScalar(d.sub==='rocket'?.08:.12).applyMatrix3(R)).normalize();
+   if(d.sub==='marine'&&I.steer)aW.applyAxisAngle(_su.set(0,1,0).applyMatrix3(R),-I.steer*.25*(t.rc.z>0?1:-1));
    st.T=Tn;t.wy=pw.y;if(!Tn)continue;if(d.sub==='rotor'&&b==='Auto'){_t.copy(u).addScaledVector(t.a,-u.dot(t.a)).multiplyScalar(Tn*.15*d.R).applyMatrix3(R);Tv.add(_t);}Fv.addScaledVector(aW,Tn);Tv.add(_t2.crossVectors(r,aW).multiplyScalar(Tn));if(d.kq)Tv.addScaledVector(aW,-t.spin*d.kq*Tn);}
   // ---- wings & control surfaces (lift, induced drag, stall, prop wash)
   for(const g of L.wing){const d=g.def,pw=this.toWorld(g.p,_p),r=_r.subVectors(pw,this.x),vp=_vp.crossVectors(this.w,r).add(this.v);
    for(const t of g.wash)if(t.st.T>0&&(pw.y<0)===(t.wy<0)){const vi=Math.sqrt(t.st.T/(2*(t.wy<0?1000:rho(t.wy))*Math.PI*t.def.R**2));vp.addScaledVector(_aw.copy(t.a).applyMatrix3(R),vi);}
    if(d.flap){let c=0;const b=g.bind;if(b==='Auto')c=g.tq?g.tq.dot(u)*1.8:0;else if(b==='Pitch')c=I.pitch;else if(b==='Roll')c=I.roll;else if(b==='Yaw')c=I.yaw;else if(b.startsWith('Group'))c=this.grp[+b[6]-1]?1:0;if(g.inv)c=-c;g.st.d+=(d.flap*clamp(c,-1,1)-g.st.d)*Math.min(1,h*12);}
    const nW=_n.copy(g.n).applyMatrix3(R),sW=_s.copy(g.sp).applyMatrix3(R),vv=_vv.copy(vp).addScaledVector(sW,-vp.dot(sW)),V=vv.length();if(V<.8)continue;vv.multiplyScalar(1/V);
-   const sa=clamp(-vv.dot(nW),-1,1),ae=Math.asin(sa)+g.cs*d.a0+g.st.d,k=sstep(.24,.36,Math.abs(ae)),Cl=(1-k)*5.3*ae+k*1.1*Math.sin(2*ae),Cd=.012+(1-k)*Cl*Cl/(Math.PI*d.ar*.8)+k*1.25*Math.sin(ae)**2;
+   const sa=clamp(-vv.dot(nW),-1,1),a0=Math.asin(sa)+g.cs*d.a0,ae=a0+g.st.d,k=sstep(.24,.36,Math.abs(a0)),Cl=(1-k)*(5.3*a0+4.2*g.st.d)+k*1.1*Math.sin(2*ae),Cd=.012+(1-k)*Cl*Cl/(Math.PI*d.ar*.8)+k*1.25*Math.sin(ae)**2;
    const qS=.5*(pw.y<0?1000:rho(pw.y))*V*V*d.S;_f.copy(nW).addScaledVector(vv,sa).normalize().multiplyScalar(qS*Cl).addScaledVector(vv,-qS*Cd);const fl=this.m/L.wing.length*V/h*.3;if(_f.length()>fl)_f.setLength(fl);Fv.add(_f);Tv.add(_t2.crossVectors(r,_f));}
   // ---- body drag & buoyancy (exposed faces only)
   const re=R.elements;
@@ -975,12 +976,13 @@ class Craft{
   this.updR();this.O.copy(this.c).applyMatrix3(this.R).negate().add(this.x);
   if((hadC||L.wheels.some(w=>w.st.c))&&act<.01&&this.v.lengthSq()<.004&&this.w.lengthSq()<.004){this.sleepT+=h;if(this.sleepT>1.5){this.asleep=true;this.v.set(0,0,0);this.w.set(0,0,0);}}else this.sleepT=0;}
  autopilot(u,wc,h){const I=this.inp,fw=_a.set(0,0,-1).applyQuaternion(this.q);const hd=Math.abs(fw.y)<.95?Math.atan2(-fw.x,-fw.z):Math.atan2(_b.set(0,1,0).applyQuaternion(this.q).x,_b.z);
-  _qd.setFromEuler(_eu.set(I.pitch*.4,hd,-I.roll*.4,'YXZ'));_q2.copy(_qd).multiply(_qi.copy(this.q).invert());if(_q2.w<0){_q2.x*=-1;_q2.y*=-1;_q2.z*=-1;_q2.w*=-1;}
-  _ec.set(_q2.x,_q2.y,_q2.z).multiplyScalar(2).applyMatrix3(this.Rt);u.x=clamp(2.2*_ec.x-1.1*wc.x,-1,1);u.z=clamp(2.2*_ec.z-1.1*wc.z,-1,1);const ye=-I.yaw*.9-wc.y;this.yI=clamp((this.yI||0)+ye*h*2.5,-.8,.8);u.y=clamp(3*ye+this.yI,-1,1);}
+  const air=!this.L.hover,mp=air?.6:.4,mr=air?1.05:.4;_qd.setFromEuler(_eu.set(I.pitch*mp,hd,-I.roll*mr,'YXZ'));_q2.copy(_qd).multiply(_qi.copy(this.q).invert());if(_q2.w<0){_q2.x*=-1;_q2.y*=-1;_q2.z*=-1;_q2.w*=-1;}
+  _ec.set(_q2.x,_q2.y,_q2.z).multiplyScalar(2).applyMatrix3(this.Rt);let bp=0;if(air&&this.v.length()>15){_su.set(1,0,0).applyQuaternion(this.q);const cb=Math.sqrt(1-clamp(_su.y*_su.y,0,.9));bp=clamp(1.2*(1/cb-1)-.02*this.v.y,-.3,.7);}u.x=clamp(2.2*_ec.x-1.1*wc.x+bp,-1,1);u.z=clamp(2.2*_ec.z-1.1*wc.z,-1,1);const ye=-I.yaw*.9+this.coordYaw()-wc.y;this.yI=clamp((this.yI||0)+ye*h*2.5,-.8,.8);u.y=clamp(3*ye+this.yI,-1,1);}
+ coordYaw(){const V=this.v.length();if(V<15||this.L.hover||!this.L.wing.length)return 0;_su.set(1,0,0).applyQuaternion(this.q);return -GRAV*clamp(-_su.y,-.95,.95)/V;}
  wheels(h){const L=this.L,I=this.inp,R=this.R,W=L.wheels;let P=0,Tm=0;for(const e of L.eng){const o=this.on(e);P+=e.def.P*o;Tm+=e.def.T*o;}
   const dw=W.filter(w=>w.drive),nD=P>0?dw.length:0,nC=Math.max(1,W.reduce((s,w)=>s+w.st.c,0)),mEff=this.m/nC;
   const fwC=_fw.set(0,0,-1).applyMatrix3(R),vf=this.v.dot(fwC),wAvg=nD?dw.reduce((s,w)=>s+Math.abs(w.st.w),0)/nD:0,Tt=Math.min(Tm*9,P/Math.max(wAvg,1.5));
-  const opp=I.drive*vf<0&&Math.abs(vf)>1,brk=Math.max(I.brake,opp?Math.abs(I.drive):0,ctl.craft===this?0:this.park*(L.eng.length?1:0)),sMax=.55/(1+Math.abs(vf)/7);
+  const opp=I.drive*vf<0&&Math.abs(vf)>1,brk=Math.max(I.brake,opp?Math.abs(I.drive):0,ctl.craft===this?0:this.park*(L.eng.length?1:0)),sMax=.6/(1+Math.abs(vf)/10),skid=!W.some(w=>w.steer);
   const up=_u.set(0,1,0).applyMatrix3(R);
   for(const w of W){const d=w.def,st=w.st;st.sa+=(-w.steer*I.steer*sMax-st.sa)*Math.min(1,h*8);
    const A=this.toWorld(_A.copy(w.p).add(_b.set(0,w.L-w.sag,0)),_cp);st.c=0;
@@ -997,7 +999,8 @@ class Craft{
      _t.copy(f).multiplyScalar(Fx-rr).addScaledVector(sd,Fy);Fv.add(_t);Tv.add(_t2.crossVectors(r,_t));st.w-=Fx*d.r/d.I*h;st.slip=Math.abs(sl)+Math.abs(vs);st.vl=vl;}
     else st.comp=Math.max(0,st.comp-h*2);}
    const sr=st.w*d.r-(st.vl||0),tol=.15*Math.abs(st.vl||0)+1.2;
-   if(w.drive&&nD&&!opp)st.w+=Tt/nD*I.drive*(st.c&&sr*Math.sign(I.drive)>tol?.25:1)/d.I*h;
+   const df=skid?clamp(I.drive+clamp((-I.steer*1.4-this.w.dot(up))*1.2,-.85,.85)*Math.sign(w.rc.x||1),-1,1):I.drive;
+   if(w.drive&&nD&&!opp)st.w+=Tt/nD*df*(st.c&&sr*Math.sign(df)>tol?.25:1)/d.I*h;
    if(brk&&w.brk){const dv=d.brake*brk*(st.c&&Math.abs(st.vl||0)>2&&-sr*Math.sign(st.vl)>tol?.35:1)/d.I*h;st.w=Math.abs(st.w)<=dv?0:st.w-Math.sign(st.w)*dv;}
    if(!st.c)st.w*=1-h*.4;}}
  contacts(h){const L=this.L,g0=groundAt(this.x.x,this.x.z),near=this.x.y-this.rad<Math.max(g0,-50)+1.5;
@@ -1161,12 +1164,12 @@ const reach=()=>renderer.xr.isPresenting?12:16;
 function aimPick(){aimRay();return pickCraft(ray.o,ray.d,reach());}
 function viewYaw(){if(renderer.xr.isPresenting){camera.getWorldDirection(_a);return Math.atan2(-_a.x,-_a.z);}return P.yaw;}
 function placement(def){aimRay();const hc=pickCraft(ray.o,ray.d,reach()),hg=pickGround(ray.o,ray.d,reach());
- if(hc&&(!hg||hc.t<=hg.t+.02)){const c=hc.c,pt=hc.pt,n=new V3().setComponent(hc.ax,hc.sg),q=def.up?new Q4():orientFor(def,n,pt.q,tilt,rotS),e=halfExt(def.s,q),p=hc.hl.clone(),a=hc.ax;
+ if(hc&&(!hg||hc.t<=hg.t+.02)){const c=hc.c,pt=hc.pt,n=new V3().setComponent(hc.ax,hc.sg),q=def.up?new Q4().setFromAxisAngle(AXV.y,-rotS*D90):orientFor(def,n,pt.q,tilt,rotS),e=halfExt(def.s,q),p=hc.hl.clone(),a=hc.ax;
   p.setComponent(a,pt.p.getComponent(a)+hc.sg*(pt.e.getComponent(a)+e.getComponent(a)));
   for(let b=0;b<3;b++)if(b!==a){const eb=e.getComponent(b),v=p.getComponent(b);p.setComponent(b,Math.abs(eb*8-Math.round(eb*8))<1e-3?Math.round((v-eb)/GRID)*GRID+eb:Math.round(v/GRID)*GRID);}
   const ok=c.parts.length<250&&!c.parts.some(o=>Math.abs(p.x-o.p.x)<e.x+o.e.x-.006&&Math.abs(p.y-o.p.y)<e.y+o.e.y-.006&&Math.abs(p.z-o.p.z)<e.z+o.e.z-.006);
   return{c,p,q,e,ok,par:pt,out:pt.def.kind==='joint'&&n.dot(_a.set(0,1,0).applyQuaternion(pt.q))>.9};}
- if(hg){const q=def.up?new Q4():orientFor(def,new V3(0,1,0),null,tilt,rotS),e=halfExt(def.s,q);return{c:null,O:hg.p,yaw:viewYaw(),p:new V3(0,e.y+.02,0),q,e,ok:true};}return null;}
+ if(hg){const q=def.up?new Q4().setFromAxisAngle(AXV.y,-rotS*D90):orientFor(def,new V3(0,1,0),null,tilt,rotS),e=halfExt(def.s,q);return{c:null,O:hg.p,yaw:viewYaw(),p:new V3(0,e.y+.02,0),q,e,ok:true};}return null;}
 const ghostCache={},gOk=new THREE.MeshBasicMaterial({color:0x7dff8a,transparent:true,opacity:.4,depthWrite:false}),gBad=new THREE.MeshBasicMaterial({color:0xff5a4a,transparent:true,opacity:.4,depthWrite:false});
 let ghost=null,plc=null;const hiBox=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),new THREE.LineBasicMaterial({color:0xa6d86b}));hiBox.visible=false;scene.add(hiBox);
 function ghostFor(def){if(!ghostCache[def.id]){const o=makePart(def,0);o.traverse(m=>{if(m.isMesh){m.material=gOk;m.castShadow=m.receiveShadow=false;}});o.visible=false;scene.add(o);ghostCache[def.id]=o;}return ghostCache[def.id];}
@@ -1190,11 +1193,11 @@ function drawCfg(x){const pt=MENU.cfg.pt,list=BINDS[pt.def.kind];x.fillStyle='#a
  list.forEach((b,i)=>{const X=16+(i%2)*244,Y=196+Math.floor(i/2)*62,on=pt.bind===b,hv=MENU.hover===300+i,bi=bInfo(pt.def.kind,b);x.fillStyle=on?'#a6d86b':hv?'#24462f':'#17301f';rr(x,X,Y,236,54,12);x.fill();
   x.fillStyle=on?'#0f2219':'#eef3ea';x.font=F(17,700);x.fillText(bi[0],X+14,Y+24,210);x.font=F(13,500);x.fillStyle=on?'#0f2219':'#9fb39a';x.fillText(bi[1],X+14,Y+44,210);MENU.rects.push([X,Y,236,54,300+i]);});}
 function ctlList(c){if(c.dirty)c.rebuild();const L=c.L,o=[],add=(k,v,t)=>o.push([k,v,t]),is=craftIssue(c);if(is)add('⚠','⚠',is);
- const drive=L.wheels.some(w=>w.drive)&&L.eng.length,steer=L.wheels.some(w=>w.steer),fc=L.fc.some(p=>c.on(p)),hover=fc&&L.hover,rk=L.thr.some(t=>t.def.sub==='rocket'&&t.bind==='Auto');
+ const drive=L.wheels.some(w=>w.drive)&&L.eng.length,steer=L.wheels.some(w=>w.steer)||(drive&&!L.wheels.some(w=>w.steer))||L.thr.some(t=>t.def.sub==='marine'),fc=L.fc.some(p=>c.on(p)),hover=fc&&L.hover,rk=L.thr.some(t=>t.def.sub==='rocket'&&t.bind==='Auto');
  const flies=L.wing.some(w=>w.def.flap||w.bind!=='Auto')||hover||(rk&&fc)||L.thr.some(t=>t.def.sub==='jet'||t.def.sub==='prop')||L.thr.some(t=>['Pitch','Roll','Yaw'].includes(t.bind)||t.def.sub==='rcs');
  if(drive)add('W / S','Left stick ↕','Drive · reverse');if(steer)add('A / D','Left stick ↔','Steer');if(L.wheels.length)add('Space','A','Brake');
  if(hover)add('Shift / Ctrl','Triggers R / L','Climb · descend');else if(L.thr.some(t=>t.def.sub!=='rocket'&&!t.def.ctrl&&(t.bind==='Auto'||t.bind==='Throttle')))add('Shift / Ctrl','Triggers R / L','Throttle up · down');
- if(flies){add(drive?'↑ / ↓':'W / S  or  ↑ / ↓','Right stick ↕','Nose down · up');add(steer?'← / →':'A / D  or  ← / →','Right stick ↔','Roll left · right');add('Q / E','Grips L / R','Turn left · right');}
+ if(flies){add(drive?'↑ / ↓':'W / S  or  ↑ / ↓','Right stick ↕','Nose down · up');add(steer?'← / →':'A / D  or  ← / →','Right stick ↔',steer?'Roll left · right':'Roll · turn');add('Q / E','Grips L / R','Turn left · right');}
  if(rk)add('Space','A','Ignite rockets');if(L.thr.length)add('X','B','Cut throttle');
  for(let i=0;i<4;i++){const ps=c.parts.filter(p=>bindOf(p)==='Group '+(i+1));if(!ps.length)continue;const nm={};for(const p of ps)nm[p.def.n]=(nm[p.def.n]||0)+1;
   add(String(i+1),i<2?(i?'Right':'Left')+' stick click':'Wrist button '+(i+1),'Button '+(i+1)+(c.grp[i]?' (on)':'')+': '+Object.entries(nm).map(([n,k])=>k>1?n+' ×'+k:n).join(', '));}
@@ -1225,7 +1228,10 @@ function tryEnter(){let best=null,bd=5.5;camera.getWorldPosition(_c);
  if(best){enterCraft(best[0],'seat',best[1]);return;}
  const h=aimPick()||(()=>{aimRay();return pickCraft(ray.o,ray.d,80);})();if(h&&h.c.L&&h.c.L.rc.length){enterCraft(h.c,'rc');return;}
  toast(h?'Add a Pilot seat or RC receiver to control this craft':'Walk up to a seat, or aim at a craft with an RC receiver');}
-function enterCraft(c,m,s){if(c.frozen)launch(c);ctl={craft:c,mode:m,seat:s||null};c.asleep=false;tool=null;toolHint();if(m==='seat'){P.yaw=0;P.pitch=-.08;if(renderer.xr.isPresenting){vrSeat.q.setFromAxisAngle(AXV.y,-headYawL());vrSeat.off.copy(camera.position);vrSeat.off.y=Math.max(.6,vrSeat.off.y);}}vrCL.ok=false;
+function rebaseCraft(c,s){const fw=_a.set(0,0,-1).applyQuaternion(s.q),yaw=Math.atan2(-fw.x,-fw.z);if(Math.abs(yaw)<.01)return;const qy=new Q4().setFromAxisAngle(AXV.y,yaw),inv=qy.clone().invert();
+ for(const pt of c.parts){pt.p.applyQuaternion(inv);pt.q.premultiply(inv);pt.p0.applyQuaternion(inv);pt.q0.premultiply(inv);pt.obj.position.copy(pt.p);pt.obj.quaternion.copy(pt.q);}
+ c.q.multiply(qy);c.dirty=true;c.rebuild();if(c.L.joint.length)c.poseJ();}
+function enterCraft(c,m,s){if(m==='seat'&&s)rebaseCraft(c,s);if(c.frozen)launch(c);ctl={craft:c,mode:m,seat:s||null};c.asleep=false;tool=null;toolHint();if(m==='seat'){P.yaw=0;P.pitch=-.08;if(renderer.xr.isPresenting){vrSeat.q.setFromAxisAngle(AXV.y,-headYawL());vrSeat.off.copy(camera.position);vrSeat.off.y=Math.max(.6,vrSeat.off.y);}}vrCL.ok=false;
  const is=craftIssue(c);if(is){toast(is);return;}
  toast((m==='rc'?'Remote control. ':'')+(renderer.xr.isPresenting?'Press Y to see this craft\'s controls.':'This craft\'s controls are listed on the left. C camera · F exit'));}
 function exitCraft(){const c=ctl.craft;if(!c)return;if(ctl.mode==='seat'&&ctl.seat){const s=seatWorld(c,ctl.seat,_a),rt=_b.set(1,0,0).applyQuaternion(c.q);rt.y=0;rt.normalize();
@@ -1234,9 +1240,10 @@ function exitCraft(){const c=ctl.craft;if(!c)return;if(ctl.mode==='seat'&&ctl.se
 function craftInput(dt,vs){const c=ctl.craft;if(!c)return;const k=keys,I=c.inp;let drive=0,steer=0,pitch=0,roll=0,yaw=0,climb=0,brake=0;
  if(renderer.xr.isPresenting&&vs){drive=-vs.ly;steer=vs.lx;pitch=vs.ry;roll=vs.rx;yaw=vs.rg-vs.lg;climb=vs.rt-vs.lt;brake=vs.a?1:0;}
  else if(playing&&!MENU.open){drive=(k.KeyW?1:0)-(k.KeyS?1:0);pitch=(k.KeyS||k.ArrowDown?1:0)-(k.KeyW||k.ArrowUp?1:0);steer=(k.KeyD?1:0)-(k.KeyA?1:0);roll=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0);yaw=(k.KeyE?1:0)-(k.KeyQ?1:0);climb=(k.ShiftLeft||k.ShiftRight?1:0)-(k.ControlLeft||k.ControlRight?1:0);brake=k.Space?1:0;}
+ const Lc=c.L;if(Lc&&!Lc.wheels.some(w=>w.steer||w.drive&&Lc.eng.length))yaw=clamp(yaw+steer*.7,-1,1);
  if((Math.abs(drive)>.5||Math.abs(climb)>.5)&&!c.hinted){const is=craftIssue(c);if(is){c.hinted=1;toast(is);}}
  c.thr=clamp(c.thr+climb*.55*dt,0,1);const sm=(a,b,r)=>a+(b-a)*Math.min(1,dt*r);
- I.drive=sm(I.drive,drive,6);I.steer=sm(I.steer,steer,4);I.pitch=sm(I.pitch,pitch,5);I.roll=sm(I.roll,roll,5);I.yaw=sm(I.yaw,yaw,5);I.climb=climb;I.brake=brake;}
+ I.drive=sm(I.drive,drive,6);I.steer=sm(I.steer,steer,6);I.pitch=sm(I.pitch,pitch,5);I.roll=sm(I.roll,roll,5);I.yaw=sm(I.yaw,yaw,5);I.climb=climb;I.brake=brake;}
 function placeCamera(dt){const vr=renderer.xr.isPresenting,c=ctl.craft;
  if(c&&ctl.mode==='seat'&&(vr||camMode===0)){const s=ctl.seat,qs=_q2.copy(c.q).multiply(s.q),e=seatWorld(c,s,_a);rig.quaternion.copy(qs);
   if(vr){qs.multiply(vrSeat.q);rig.quaternion.copy(qs);rig.position.copy(e).sub(_b.copy(vrSeat.off).applyQuaternion(qs));}else{rig.position.copy(e);camera.position.set(0,0,0);camera.rotation.set(P.pitch,P.yaw,0);}P.pos.copy(e);return;}
