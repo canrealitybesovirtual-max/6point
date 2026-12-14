@@ -948,7 +948,7 @@ class Craft{
    else if(d.sub==='rocket'){if(st.burn&&st.fuel>0){Tn=d.Tm*(1+.12*(1-rr/1.225));st.fuel=Math.max(0,st.fuel-d.Tm/(d.isp*GRAV)*h);this.massT+=h;}else st.burn=false;}
    else{let ge=1;if(t.lift){const hg=pw.y-Math.max(groundAt(pw.x,pw.z),0);ge=1+.25*Math.max(0,1-hg/(2*d.R));}Tn=d.Tm*st.sp*rr/1.225*ge*(wet?.15:1);}
    if((d.sub==='rotor'||d.sub==='rocket')&&t.rh&&b==='Auto'&&Tn)aW.add(_t.crossVectors(u,t.rh).multiplyScalar(d.sub==='rocket'?.08:.12).applyMatrix3(R)).normalize();
-   if(d.sub==='marine'&&I.steer)aW.applyAxisAngle(_su.set(0,1,0).applyMatrix3(R),-I.steer*.25*(t.rc.z>0?1:-1));
+   if(d.sub==='marine'&&I.steer)aW.applyAxisAngle(_su.set(0,1,0).applyMatrix3(R),I.steer*.25*(t.rc.z>0?1:-1));
    st.T=Tn;t.wy=pw.y;if(!Tn)continue;if(d.sub==='rotor'&&b==='Auto'){_t.copy(u).addScaledVector(t.a,-u.dot(t.a)).multiplyScalar(Tn*.15*d.R).applyMatrix3(R);Tv.add(_t);}Fv.addScaledVector(aW,Tn);Tv.add(_t2.crossVectors(r,aW).multiplyScalar(Tn));if(d.kq)Tv.addScaledVector(aW,-t.spin*d.kq*Tn);}
   // ---- wings & control surfaces (lift, induced drag, stall, prop wash)
   for(const g of L.wing){const d=g.def,pw=this.toWorld(g.p,_p),r=_r.subVectors(pw,this.x),vp=_vp.crossVectors(this.w,r).add(this.v);
